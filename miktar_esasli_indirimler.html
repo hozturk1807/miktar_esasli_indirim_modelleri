@@ -1,0 +1,3682 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Üretim Planlama — Parti İndirimleri Karar Destek Sistemi (KDS)</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --sidebar: #F8FAFC;
+    --header: #0F172A;
+    --border: #CBD5E1;
+    --border-light: #E2E8F0;
+    --primary: #2563EB;
+    --primary-dark: #1D4ED8;
+    --accent: #EA580C;
+    --accent-dark: #C2410C;
+    --success-bg: #ECFDF5;
+    --success-fg: #065F46;
+    --success-border: #A7F3D0;
+    --warn-bg: #FEF3C7;
+    --warn-fg: #92400E;
+    --warn-border: #FDE68A;
+    --danger-bg: #FEF2F2;
+    --danger-fg: #991B1B;
+    --danger-border: #FECACA;
+    --text: #0F172A;
+    --muted: #64748B;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: var(--header);
+    color: #FFFFFF;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .header-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: #FFFFFF; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-accent { background: var(--accent); color: #FFFFFF; }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .btn-secondary { background: #E2E8F0; color: var(--text); font-weight: 500; }
+  .btn-secondary:hover { background: #CBD5E1; }
+  .btn-danger { background: #FEE2E2; color: #991B1B; font-weight: 500; }
+  .btn-danger:hover { background: #FECACA; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Main Workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 315px;
+    min-width: 260px;
+    background: var(--sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .search-row label { font-size: 12px; color: var(--muted); }
+  .search-row input { flex: 1; }
+
+  .product-list-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  .sidebar-btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .sidebar-btns .btn { flex: 1; }
+  .sidebar-count {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Right Panel & Tabs */
+  .main-panel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tabs-bar {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    border-bottom: none;
+    background: #E2E8F0;
+    color: #334155;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 7px 7px 0 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab-btn:hover { background: #EEF2F6; }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    position: relative;
+    z-index: 2;
+    margin-bottom: -1px;
+    padding-bottom: 9px;
+  }
+
+  .tab-content-area {
+    flex: 1;
+    min-height: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .tab-pane.active { display: flex; }
+
+  /* Banners */
+  .banner {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .banner-info { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+  .banner-edit { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+  .banner-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
+  .banner-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-border); font-size: 12px; }
+  .banner-danger { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-border); }
+  .banner-muted { background: #F1F5F9; color: #475569; border-color: #CBD5E1; }
+  .hidden { display: none !important; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+  }
+  .card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  /* Forms */
+  input[type="text"], input[type="number"], select {
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+    background: #FFFFFF;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+
+  .form-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 195px 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-row label {
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .radio-group {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .radio-group label, .checkbox-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-size: 12.5px;
+    user-select: none;
+  }
+
+  .extra-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+  }
+  .extra-item {
+    display: grid;
+    grid-template-columns: 185px minmax(90px, 1fr) auto;
+    align-items: center;
+    gap: 7px;
+  }
+  .extra-item select { width: 126px; }
+
+  .bracket-controls, .extra-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .bracket-controls .inline-field, .extra-controls .inline-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .bracket-controls input { width: 118px; }
+  .extra-summary {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: #F8FAFC;
+    border: 1px solid var(--border-light);
+    border-radius: 5px;
+    padding: 5px 9px;
+  }
+  tbody tr.subrow {
+    color: #475569;
+    font-size: 12px;
+    background: #FAFCFF;
+  }
+  tbody tr.subrow td:first-child {
+    padding-left: 24px;
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow: auto;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  thead th {
+    background: #F1F5F9;
+    color: #1E293B;
+    font-weight: 700;
+    text-align: left;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 6px 9px;
+    border-bottom: 1px solid #F1F5F9;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: #F8FAFC; }
+  tbody tr.selected { background: #DBEAFE !important; }
+  tbody tr.highlight { background: #EFF6FF; font-weight: 700; }
+  tbody tr.optimal { background: #DCFCE7 !important; font-weight: 700; }
+  tbody tr.infeasible { color: #94A3B8; }
+  tbody tr.clickable { cursor: pointer; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ctr { text-align: center; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .kpi-card {
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .kpi-val {
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Sub-tabs (Tab 2) */
+  .subtabs-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: -1px;
+  }
+  .subtab-btn {
+    border: 1px solid var(--border);
+    border-bottom: none;
+    background: #F1F5F9;
+    color: #334155;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+  }
+  .subtab-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    position: relative;
+    z-index: 2;
+    padding-bottom: 7px;
+  }
+  .subtab-box {
+    border: 1px solid var(--border);
+    border-radius: 0 6px 6px 6px;
+    padding: 8px;
+    background: var(--surface);
+  }
+  .subtab-pane { display: none; }
+  .subtab-pane.active { display: block; }
+
+  /* Charts */
+  .chart-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .chart-controls-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .chart-tip {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .canvas-box {
+    width: 100%;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+  }
+  .canvas-box canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sens-charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .actions-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  /* Status bar */
+  .status-bar {
+    background: #E2E8F0;
+    color: #334155;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Responsive */
+  @media (max-width: 1050px) {
+    body { overflow: auto; }
+    .workspace { flex-direction: column; overflow: visible; }
+    .sidebar { width: 100%; max-height: 270px; }
+    .form-two-col, .extra-grid, .sens-charts-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; gap: 3px; }
+    .extra-item { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 1. ÜST BAŞLIK -->
+  <header class="header">
+    <div>
+      <div class="header-title">Parti İndirimleri Karar Destek Sistemi</div>
+      <div class="header-sub">Tüm Parti &amp; Kademeli Parti İndirim Modelleri — Çoklu Ürün Optimizasyonu</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="btnLoadSamples">Örnek Veri Yükle</button>
+      <button class="btn btn-secondary" id="btnOpenJson">JSON Aç</button>
+      <input type="file" id="fileJsonInput" accept=".json,application/json" class="hidden">
+      <button class="btn btn-secondary" id="btnSaveJson">JSON Kaydet</button>
+      <button class="btn btn-accent" id="btnExportExcel">Excel Raporu (.xlsx)</button>
+      <button class="btn btn-danger" id="btnClearAll">Temizle</button>
+    </div>
+  </header>
+
+  <!-- 2. ANA ÇALIŞMA ALANI -->
+  <div class="workspace">
+    <!-- SOL PANEL: ÜRÜN LİSTESİ -->
+    <aside class="sidebar">
+      <div class="sidebar-title">Ürün Listesi (ID Sıralı)</div>
+      <div class="search-row">
+        <label for="inpSearch">Ara:</label>
+        <input type="text" id="inpSearch" autocomplete="off">
+      </div>
+      <div class="product-list-wrap">
+        <table id="tblProducts">
+          <thead>
+            <tr>
+              <th style="width:74px;">Ürün ID</th>
+              <th>Ürün Adı</th>
+              <th class="num" style="width:86px;">Min. TC (TL)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyProducts"></tbody>
+        </table>
+      </div>
+      <div class="sidebar-btns">
+        <button class="btn btn-primary btn-sm" id="btnNewProduct">+ Yeni Ürün</button>
+        <button class="btn btn-secondary btn-sm" id="btnDupProduct">Kopyala</button>
+        <button class="btn btn-danger btn-sm" id="btnDelProduct">Sil</button>
+      </div>
+      <div class="sidebar-count" id="lblProductCount">Toplam 0 ürün</div>
+    </aside>
+
+    <!-- SAĞ PANEL: 5 SEKMELİ ÇALIŞMA ALANI -->
+    <main class="main-panel">
+      <div class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="tab-input">1. Veri Girişi &amp; Kademeler</button>
+        <button class="tab-btn" data-tab="tab-results">2. Model Çözümleri &amp; Karşılaştırma</button>
+        <button class="tab-btn" data-tab="tab-charts">3. Maliyet Eğrileri &amp; Grafikler</button>
+        <button class="tab-btn" data-tab="tab-sensitivity">4. Duyarlılık Analizi</button>
+        <button class="tab-btn" data-tab="tab-portfolio">5. Tüm Ürünler Özeti (ID Sıralı)</button>
+      </div>
+
+      <div class="tab-content-area">
+        <!-- SEKME 1: VERİ GİRİŞİ & KADEMELER -->
+        <section class="tab-pane active" id="tab-input">
+          <div class="banner banner-info" id="lblFormMode">
+            Yeni Ürün Girişi — Parametreleri ve fiyat kademelerini girip 'Ürünü Kaydet ve Çöz' butonuna tıklayın.
+          </div>
+
+          <!-- Kart 1: Ürün Bilgileri ve Temel Maliyet Parametreleri -->
+          <div class="card">
+            <div class="card-title">Ürün Bilgileri ve Temel Maliyet Parametreleri</div>
+            <div class="form-two-col">
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <div class="form-row">
+                  <label for="inpPid">Ürün ID *:</label>
+                  <input type="text" id="inpPid">
+                </div>
+                <div class="form-row">
+                  <label for="inpName">Ürün Adı *:</label>
+                  <input type="text" id="inpName">
+                </div>
+                <div class="form-row">
+                  <label for="inpSupplier">Tedarikçi:</label>
+                  <input type="text" id="inpSupplier">
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <div class="form-row">
+                  <label for="inpDemand">Yıllık Talep (birim/yıl) *:</label>
+                  <input type="text" id="inpDemand" inputmode="decimal">
+                </div>
+                <div class="form-row">
+                  <label for="inpOrderCost">Sipariş Maliyeti (TL/sipariş) *:</label>
+                  <input type="text" id="inpOrderCost" inputmode="decimal">
+                </div>
+                <div class="form-row">
+                  <label>Elde Tutma Maliyeti Tipi *:</label>
+                  <div class="radio-group">
+                    <label><input type="radio" name="holdMode" value="rate" checked> Yüzde Oran (%)</label>
+                    <label><input type="radio" name="holdMode" value="fixed"> Sabit (TL/birim/yıl)</label>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label for="inpHoldVal" id="lblHoldVal">Elde Tutma Oranı (%) *:</label>
+                  <input type="text" id="inpHoldVal" inputmode="decimal">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kart 2: Ek Maliyetler -->
+          <div class="card">
+            <div class="card-title">Ek Maliyetler</div>
+            <div class="extra-controls">
+              <div class="inline-field">
+                <label for="inpEcName">Maliyet Adı:</label>
+                <input type="text" id="inpEcName" style="width:130px;">
+              </div>
+              <div class="inline-field">
+                <label for="selEcCategory">Maliyet Kalemi:</label>
+                <select id="selEcCategory" style="width:155px;">
+                  <option value="iort">Iort Ek Maliyeti</option>
+                  <option value="imax">Imax Ek Maliyeti</option>
+                  <option value="direct">Direkt Satın Alma Ek</option>
+                  <option value="order">Parti Başına Ek Maliyet</option>
+                </select>
+              </div>
+              <div class="inline-field">
+                <label for="inpEcVal">Tutar:</label>
+                <input type="text" id="inpEcVal" inputmode="decimal" style="width:74px;">
+              </div>
+              <div class="inline-field" id="wrapEcMode">
+                <label for="selEcMode">Birim:</label>
+                <select id="selEcMode" style="width:108px;">
+                  <option value="fixed">TL/birim/yıl</option>
+                  <option value="rate">% Oran</option>
+                </select>
+              </div>
+              <label class="checkbox-inline hidden" id="wrapEcDirectHold">
+                <input type="checkbox" id="chkEcDirectHold"> Elde tutma (%) bazına dahil et
+              </label>
+              <button class="btn btn-primary btn-sm" id="btnAddExtraCost">+ Ekle</button>
+              <button class="btn btn-secondary btn-sm" id="btnUpdateExtraCost">Seçiliyi Güncelle</button>
+              <button class="btn btn-danger btn-sm" id="btnDelExtraCost">Seçiliyi Sil</button>
+            </div>
+            <div class="table-wrap" style="max-height:132px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Maliyet Adı</th>
+                    <th style="width:185px;">Maliyet Kalemi</th>
+                    <th class="num" style="width:140px;">Değer</th>
+                    <th>Not</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyExtraCosts"></tbody>
+              </table>
+            </div>
+            <div class="extra-summary hidden" id="lblExtraSummary"></div>
+          </div>
+
+          <!-- Kart 3: Fiyat Kademeleri -->
+          <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:175px;">
+            <div class="card-title">Fiyat Kademeleri</div>
+            <div class="bracket-controls">
+              <div class="inline-field">
+                <label for="inpBMin">Alt Sınır:</label>
+                <input type="text" id="inpBMin" inputmode="decimal">
+              </div>
+              <div class="inline-field">
+                <label for="inpBPrice">Birim Fiyat (TL):</label>
+                <input type="text" id="inpBPrice" inputmode="decimal">
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnAddBracket">+ Kademe Ekle</button>
+              <button class="btn btn-secondary btn-sm" id="btnUpdateBracket">Seçiliyi Güncelle</button>
+              <button class="btn btn-danger btn-sm" id="btnDelBracket">Seçiliyi Sil</button>
+            </div>
+            <div class="table-wrap" style="flex:1;">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="ctr" style="width:90px;">Kademe</th>
+                    <th class="ctr" style="width:150px;">Miktar Aralığı</th>
+                    <th class="num" style="width:120px;">Alt Sınır</th>
+                    <th class="num" style="width:130px;">Birim Fiyat</th>
+                    <th>Uygulama Notu</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyBrackets"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="actions-footer">
+            <button class="btn btn-primary" id="btnSaveAndSolve">Ürünü Kaydet ve Modelleri Çöz (Ctrl+S)</button>
+          </div>
+        </section>
+
+        <!-- SEKME 2: MODEL ÇÖZÜMLERİ & KARŞILAŞTIRMA -->
+        <section class="tab-pane" id="tab-results">
+          <div class="banner banner-muted" id="lblRecommendation">
+            Sonuçları görmek için sol listeden bir ürün seçin veya '1. Veri Girişi' sekmesinden yeni ürün ekleyin.
+          </div>
+          <div class="banner banner-warn hidden" id="lblWarnings"></div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Önerilen Model</div>
+              <div class="kpi-val" id="kpiRecModel" style="color:#2563EB;">—</div>
+              <div class="kpi-sub" id="kpiRecModelSub"></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Optimum Sipariş (Q*)</div>
+              <div class="kpi-val" id="kpiBestQ" style="color:#0F766E;">—</div>
+              <div class="kpi-sub" id="kpiBestQSub"></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">En Düşük Yıllık Maliyet</div>
+              <div class="kpi-val" id="kpiBestTC" style="color:#1E293B;">—</div>
+              <div class="kpi-sub" id="kpiBestTCSub"></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Baz EOQ'ya Göre Tasarruf</div>
+              <div class="kpi-val" id="kpiSavings" style="color:#15803D;">—</div>
+              <div class="kpi-sub" id="kpiSavingsSub"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Yan Yana Model Karşılaştırması</div>
+            <div class="table-wrap" style="max-height:290px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Performans Göstergesi / Metrik</th>
+                    <th class="num">İndirimsiz Baz EOQ</th>
+                    <th class="num">Tüm Parti İndirimi</th>
+                    <th class="num">Kademeli Parti İndirimi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyComp"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="subtabs-bar">
+              <button class="subtab-btn active" data-subtab="sub-au">Tüm Parti — Kademe Değerlendirmesi</button>
+              <button class="subtab-btn" data-subtab="sub-inc">Kademeli Parti — Kademe Değerlendirmesi (V_j, R_j, Q_j*)</button>
+            </div>
+            <div class="subtab-box">
+              <div class="subtab-pane active" id="sub-au">
+                <div class="table-wrap" style="max-height:220px;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th class="ctr">Kademe</th>
+                        <th class="ctr">Aralık</th>
+                        <th class="num">Birim Fiyat</th>
+                        <th class="num">H_eff,j (TL)</th>
+                        <th class="num">Ham EOQ (Q*)</th>
+                        <th class="num">Aday Q</th>
+                        <th>Değerlendirme Durumu</th>
+                        <th class="num">Yıllık Toplam Maliyet</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyAuEval"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="subtab-pane" id="sub-inc">
+                <div class="table-wrap" style="max-height:220px;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th class="ctr">Kademe</th>
+                        <th class="ctr">Aralık</th>
+                        <th class="num">c_j (TL)</th>
+                        <th class="num">V_j (Küm.)</th>
+                        <th class="num">R_j (Fark)</th>
+                        <th class="num">Q_j*</th>
+                        <th class="num">Aday Q</th>
+                        <th class="num">Ort. Fiyat</th>
+                        <th>Durum</th>
+                        <th class="num">Yıllık TC</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyIncEval"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SEKME 3: MALİYET EĞRİLERİ & GRAFİKLER -->
+        <section class="tab-pane" id="tab-charts">
+          <div class="chart-controls">
+            <div class="chart-controls-left">
+              <label class="checkbox-inline"><input type="checkbox" id="chkShowAu" checked> Tüm Parti Eğrisi</label>
+              <label class="checkbox-inline"><input type="checkbox" id="chkShowInc" checked> Kademeli Parti Eğrisi</label>
+            </div>
+            <div class="chart-tip">İpucu: Eğri üzerinde fareyi gezdirerek herhangi bir Q miktarı için anlık maliyetleri görebilirsiniz.</div>
+          </div>
+          <div class="canvas-box" style="height:350px; flex:3; min-height:270px;">
+            <canvas id="canvasCostCurve"></canvas>
+          </div>
+          <div class="canvas-box" style="height:230px; flex:2; min-height:200px;">
+            <canvas id="canvasBreakdown"></canvas>
+          </div>
+        </section>
+
+        <!-- SEKME 4: DUYARLILIK ANALİZİ -->
+        <section class="tab-pane" id="tab-sensitivity">
+          <div class="chart-controls">
+            <div class="chart-controls-left">
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                <label for="selSensParam" style="font-weight:700;">Değiştirilecek Parametre:</label>
+                <select id="selSensParam" style="width:240px;">
+                  <option value="annual_demand">Yıllık Talep (D)</option>
+                  <option value="ordering_cost">Sipariş Maliyeti (S)</option>
+                  <option value="all_holding">Elde Tutma Oranı / Maliyeti (i / H)</option>
+                </select>
+              </div>
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                <label for="selSensRange" style="font-weight:700;">Değişim Aralığı:</label>
+                <select id="selSensRange" style="width:96px;">
+                  <option value="30">±30%</option>
+                  <option value="50" selected>±50%</option>
+                  <option value="70">±70%</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sens-charts-grid">
+            <div class="canvas-box" style="height:245px;">
+              <canvas id="canvasSensTC"></canvas>
+            </div>
+            <div class="canvas-box" style="height:245px;">
+              <canvas id="canvasSensQ"></canvas>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="flex:1; min-height:190px;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="ctr">Değişim</th>
+                  <th class="num">Parametre Değeri</th>
+                  <th class="num">Tüm Parti Q*</th>
+                  <th class="ctr">T.P. Kademe</th>
+                  <th class="num">Tüm Parti TC (TL)</th>
+                  <th class="num">Kademeli Q*</th>
+                  <th class="ctr">Kad. Kademe</th>
+                  <th class="num">Kademeli TC (TL)</th>
+                  <th class="num">Fark (Kad. - T.P.)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodySens"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SEKME 5: TÜM ÜRÜNLER ÖZETİ -->
+        <section class="tab-pane" id="tab-portfolio">
+          <div style="font-size:15px; font-weight:700;">Tüm Ürünler Karar Özeti (Ürün ID'sine Göre Sıralı)</div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Toplam Ürün Sayısı</div>
+              <div class="kpi-val" id="portCount" style="color:#0F172A;">0 Ürün</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Toplam Yıllık Maliyet (Tüm Parti)</div>
+              <div class="kpi-val" id="portTotAu" style="color:#2563EB;">0,00 TL</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Toplam Yıllık Maliyet (Kademeli)</div>
+              <div class="kpi-val" id="portTotInc" style="color:#EA580C;">0,00 TL</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Toplam İndirim Tasarrufu (Baz EOQ'ya Göre)</div>
+              <div class="kpi-val" id="portTotSav" style="color:#15803D;">0,00 TL</div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="flex:1;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ürün ID</th>
+                  <th>Ürün Adı</th>
+                  <th class="num">Talep</th>
+                  <th class="num">T.P. Q*</th>
+                  <th class="num">Tüm Parti TC</th>
+                  <th class="num">Kad. Q*</th>
+                  <th class="num">Kademeli TC</th>
+                  <th class="ctr">Önerilen Model</th>
+                  <th class="num">Tasarruf (TL)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyPortfolio"></tbody>
+            </table>
+          </div>
+          <div class="chart-tip">İpucu: Detaylı çözümünü görmek istediğiniz ürün satırına çift tıklayabilirsiniz.</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 3. DURUM ÇUBUĞU -->
+  <footer class="status-bar" id="statusBar">
+    Hazır — Kendi verilerinizi girmek için formu doldurup 'Ürünü Kaydet ve Çöz' butonuna basın veya 'Örnek Veri Yükle'yi kullanın.
+  </footer>
+
+<script>
+"use strict";
+
+/* =========================================================================
+ * 1. YARDIMCI FONKSİYONLAR & BİÇİMLENDİRME
+ * ========================================================================= */
+const EPS = 1e-9;
+
+function naturalCompare(a, b) {
+  const re = /(\d+)/g;
+  const pa = String(a).trim().split(re);
+  const pb = String(b).trim().split(re);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const sa = pa[i] ?? "";
+    const sb = pb[i] ?? "";
+    const na = /^\d+$/.test(sa);
+    const nb = /^\d+$/.test(sb);
+    if (na && nb) {
+      const diff = Number(sa) - Number(sb);
+      if (diff !== 0) return diff;
+    } else {
+      const cmp = sa.toLowerCase().localeCompare(sb.toLowerCase(), "tr");
+      if (cmp !== 0) return cmp;
+    }
+  }
+  return 0;
+}
+
+function sortProductsById(list) {
+  return [...list].sort((a, b) => naturalCompare(a.product_id, b.product_id));
+}
+
+function sortedBrackets(product) {
+  return [...(product.brackets || [])]
+    .map(b => ({ min_qty: Number(b.min_qty), unit_price: Number(b.unit_price) }))
+    .sort((a, b) => a.min_qty - b.min_qty);
+}
+
+function fmtNum(val, decimals = 2) {
+  if (val === null || val === undefined || Number.isNaN(val)) return "—";
+  return Number(val).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+function fmtTL(val) {
+  if (val === null || val === undefined || Number.isNaN(val)) return "—";
+  return `${fmtNum(val, 2)} TL`;
+}
+
+function fmtQty(val) {
+  if (val === null || val === undefined || Number.isNaN(val)) return "—";
+  if (Math.abs(val - Math.round(val)) < 1e-4) {
+    return fmtNum(val, 0);
+  }
+  return fmtNum(val, 2);
+}
+
+function fmtG(val) {
+  if (val === null || val === undefined || Number.isNaN(val)) return "";
+  return Number(Number(val).toPrecision(10)).toString();
+}
+
+function fmtBracketRange(minQ, maxQ) {
+  if (maxQ === null || maxQ === undefined) return `${fmtG(minQ)} +`;
+  if (Number.isInteger(maxQ) && maxQ > minQ) {
+    return `${fmtG(minQ)} – ${fmtG(maxQ - 1)}`;
+  }
+  return `[${fmtG(minQ)}, ${fmtG(maxQ)})`;
+}
+
+function fmtAxis(val) {
+  if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(2)}M`;
+  if (Math.abs(val) >= 10_000) return `${(val / 1_000).toFixed(1)}K`;
+  return fmtNum(val, 0);
+}
+
+function parseFloatField(text, fieldName, allowEmpty = false) {
+  const s = String(text ?? "").trim().replace(/,/g, ".");
+  if (!s) {
+    if (allowEmpty) return null;
+    throw new Error(`'${fieldName}' alanı boş bırakılamaz.`);
+  }
+  const n = Number(s);
+  if (!Number.isFinite(n)) {
+    throw new Error(`'${fieldName}' alanına geçerli bir sayı giriniz (girilen: '${text}').`);
+  }
+  return n;
+}
+
+function escHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+const EXTRA_CATEGORY_LABELS = {
+  iort: "Iort Ek Maliyeti",
+  imax: "Imax Ek Maliyeti",
+  direct: "Direkt Satın Alma Ek",
+  order: "Parti Başına Ek Maliyet",
+};
+
+function normalizeExtraCostItem(raw) {
+  const category = ["iort", "imax", "direct", "order"].includes(raw.category) ? raw.category : "iort";
+  const mode = (category === "iort" || category === "imax") && raw.mode === "rate" ? "rate" : "fixed";
+  return {
+    name: String(raw.name ?? "").trim() || EXTRA_CATEGORY_LABELS[category],
+    category,
+    mode,
+    value: Number(raw.value ?? 0),
+    include_in_holding: category === "direct" ? Boolean(raw.include_in_holding) : false,
+  };
+}
+
+function formatExtraCostValue(item) {
+  if (item.category === "iort" || item.category === "imax") {
+    return item.mode === "rate"
+      ? `%${fmtG(item.value * 100)}`
+      : `${fmtNum(item.value, 2)} TL/birim/yıl`;
+  }
+  if (item.category === "direct") return `${fmtNum(item.value, 2)} TL/birim`;
+  return `${fmtNum(item.value, 2)} TL/parti`;
+}
+
+function formatExtraCostNote(item) {
+  if (item.category === "iort") return "Ortalama stok (Q/2) üzerine eklenir";
+  if (item.category === "imax") return "Maksimum stok (Q) üzerine eklenir";
+  if (item.category === "direct") {
+    return item.include_in_holding ? "Elde tutma (%) bazına dahil" : "Yıllık talep (D) üzerinden";
+  }
+  return "Sipariş maliyeti (S) üzerine eklenir";
+}
+
+function aggregateExtraCosts(product) {
+  const items = Array.isArray(product.extra_costs) ? product.extra_costs : [];
+  let iortFixed = 0, iortRate = 0, imaxFixed = 0, imaxRate = 0;
+  let directTotal = 0, directInHold = 0, extraOrder = 0;
+  for (const item of items) {
+    const v = Number(item.value || 0);
+    if (item.category === "iort") {
+      if (item.mode === "rate") iortRate += v;
+      else iortFixed += v;
+    } else if (item.category === "imax") {
+      if (item.mode === "rate") imaxRate += v;
+      else imaxFixed += v;
+    } else if (item.category === "direct") {
+      directTotal += v;
+      if (item.include_in_holding) directInHold += v;
+    } else if (item.category === "order") {
+      extraOrder += v;
+    }
+  }
+  return { iortFixed, iortRate, imaxFixed, imaxRate, directTotal, directInHold, extraOrder, items };
+}
+
+function formatCategorySummary(fixedSum, rateSum, unitLabel) {
+  const parts = [];
+  if (fixedSum > 0) parts.push(`${fmtNum(fixedSum, 2)} ${unitLabel}`);
+  if (rateSum > 0) parts.push(`%${(rateSum * 100).toFixed(2)}`);
+  return parts.length ? parts.join(" + ") : "0";
+}
+
+function normalizeProduct(raw) {
+  let extraCosts = [];
+  if (Array.isArray(raw.extra_costs)) {
+    extraCosts = raw.extra_costs.map(normalizeExtraCostItem);
+  } else {
+    const iortV = Number(raw.iort_cost_value ?? 0);
+    const imaxV = Number(raw.imax_cost_value ?? 0);
+    const dirV = Number(raw.direct_purchase_extra_cost ?? 0);
+    const ordV = Number(raw.extra_order_cost ?? 0);
+    if (iortV > 0) {
+      extraCosts.push(normalizeExtraCostItem({
+        name: "Iort Ek Maliyeti",
+        category: "iort",
+        mode: raw.iort_cost_mode === "rate" ? "rate" : "fixed",
+        value: iortV,
+      }));
+    }
+    if (imaxV > 0) {
+      extraCosts.push(normalizeExtraCostItem({
+        name: "Imax Ek Maliyeti",
+        category: "imax",
+        mode: raw.imax_cost_mode === "rate" ? "rate" : "fixed",
+        value: imaxV,
+      }));
+    }
+    if (dirV > 0) {
+      extraCosts.push(normalizeExtraCostItem({
+        name: "Direkt Satın Alma Ek",
+        category: "direct",
+        mode: "fixed",
+        value: dirV,
+        include_in_holding: Boolean(raw.direct_cost_in_holding),
+      }));
+    }
+    if (ordV > 0) {
+      extraCosts.push(normalizeExtraCostItem({
+        name: "Parti Başına Ek Maliyet",
+        category: "order",
+        mode: "fixed",
+        value: ordV,
+      }));
+    }
+  }
+
+  const agg = aggregateExtraCosts({ extra_costs: extraCosts });
+  return {
+    product_id: String(raw.product_id ?? ""),
+    name: String(raw.name ?? ""),
+    supplier: String(raw.supplier ?? ""),
+    annual_demand: Number(raw.annual_demand ?? 1000),
+    ordering_cost: Number(raw.ordering_cost ?? 200),
+    holding_mode: raw.holding_mode === "fixed" ? "fixed" : "rate",
+    holding_value: Number(raw.holding_value ?? 0.2),
+    lead_time_days: Number(raw.lead_time_days ?? 0),
+    working_days: Number(raw.working_days ?? 365) || 365,
+    safety_stock: Number(raw.safety_stock ?? 0),
+    max_storage_qty: raw.max_storage_qty ? Number(raw.max_storage_qty) : null,
+    max_budget: raw.max_budget ? Number(raw.max_budget) : null,
+    iort_cost_mode: agg.iortRate > 0 && agg.iortFixed === 0 ? "rate" : "fixed",
+    iort_cost_value: agg.iortRate > 0 && agg.iortFixed === 0 ? agg.iortRate : agg.iortFixed,
+    imax_cost_mode: agg.imaxRate > 0 && agg.imaxFixed === 0 ? "rate" : "fixed",
+    imax_cost_value: agg.imaxRate > 0 && agg.imaxFixed === 0 ? agg.imaxRate : agg.imaxFixed,
+    direct_purchase_extra_cost: agg.directTotal,
+    direct_cost_in_holding: agg.directInHold > 0,
+    extra_order_cost: agg.extraOrder,
+    extra_costs: extraCosts,
+    brackets: sortedBrackets(raw),
+  };
+}
+
+/* =========================================================================
+ * 2. OPTİMİZASYON MOTORU (solver.py ile birebir matematiksel eşitlik)
+ * ========================================================================= */
+function validateProduct(product) {
+  const errors = [];
+  const agg = aggregateExtraCosts(product);
+  if (!product.product_id || !product.product_id.trim()) errors.push("Ürün ID boş olamaz.");
+  if (!(product.annual_demand > 0)) errors.push("Yıllık talep (D) sıfırdan büyük olmalıdır.");
+  if (!(product.ordering_cost > 0)) errors.push("Sipariş maliyeti (S) sıfırdan büyük olmalıdır.");
+  if (product.holding_value < 0) errors.push("Temel elde tutma oranı/maliyeti negatif olamaz.");
+  for (const item of agg.items) {
+    if (item.value < 0) errors.push(`'${item.name}' ek maliyeti negatif olamaz.`);
+  }
+  if ((product.holding_value + agg.iortFixed + agg.iortRate + agg.imaxFixed + agg.imaxRate) <= 0) {
+    errors.push("Temel elde tutma, Iort veya Imax maliyetlerinden en az biri sıfırdan büyük olmalıdır.");
+  }
+  if (!product.brackets || product.brackets.length === 0) {
+    errors.push("En az bir fiyat kademesi girilmelidir.");
+  } else {
+    const sb = sortedBrackets(product);
+    const seen = new Set();
+    sb.forEach((b, idx) => {
+      if (b.min_qty < 0) errors.push(`${idx + 1}. kademe alt sınırı negatif olamaz.`);
+      if (!(b.unit_price > 0)) errors.push(`${idx + 1}. kademe birim fiyatı sıfırdan büyük olmalıdır.`);
+      if (seen.has(b.min_qty)) errors.push(`Aynı alt sınıra (${fmtG(b.min_qty)}) sahip birden fazla kademe var.`);
+      seen.add(b.min_qty);
+    });
+  }
+  return errors;
+}
+
+function holdingValuationPrice(product, bracketUnitCost) {
+  const agg = aggregateExtraCosts(product);
+  return bracketUnitCost + agg.directInHold;
+}
+
+function holdingComponents(product, bracketUnitCost) {
+  const agg = aggregateExtraCosts(product);
+  const valC = holdingValuationPrice(product, bracketUnitCost);
+  const hBase = product.holding_mode === "rate" ? product.holding_value * valC : product.holding_value;
+  const hIort = agg.iortFixed + agg.iortRate * valC;
+  const hImax = agg.imaxFixed + agg.imaxRate * valC;
+  const hEff = hBase + hIort + 2.0 * hImax;
+  return { hBase, hIort, hImax, hEff };
+}
+
+function ssRateSum(product) {
+  const agg = aggregateExtraCosts(product);
+  let r = 0;
+  if (product.holding_mode === "rate") r += product.holding_value;
+  r += agg.iortRate + agg.imaxRate;
+  return r;
+}
+
+function computeNamedExtraCostAnnual(product, q, avgBracketPrice, item) {
+  const valC = holdingValuationPrice(product, avgBracketPrice);
+  if (item.category === "iort") {
+    const h = item.mode === "rate" ? item.value * valC : item.value;
+    return (q / 2.0) * h;
+  }
+  if (item.category === "imax") {
+    const h = item.mode === "rate" ? item.value * valC : item.value;
+    return q * h;
+  }
+  if (item.category === "direct") {
+    return product.annual_demand * item.value;
+  }
+  return (product.annual_demand / q) * item.value;
+}
+
+function effectiveLowerBounds(brackets) {
+  if (!brackets.length) return [];
+  return [0, ...brackets.slice(1).map(b => Number(b.min_qty))];
+}
+
+function computeIncrementalTables(brackets) {
+  const effQ = effectiveLowerBounds(brackets);
+  const vList = [0];
+  for (let j = 1; j < brackets.length; j++) {
+    const prevWidth = effQ[j] - effQ[j - 1];
+    vList.push(vList[j - 1] + brackets[j - 1].unit_price * prevWidth);
+  }
+  const rList = brackets.map((b, j) => vList[j] - b.unit_price * effQ[j]);
+  return { effQ, vList, rList };
+}
+
+function computeCostBreakdown(product, q, avgBracketPrice, lotCost) {
+  const agg = aggregateExtraCosts(product);
+  const { hBase, hIort, hImax } = holdingComponents(product, avgBracketPrice);
+  const purchase = product.annual_demand * avgBracketPrice;
+  const directExtra = product.annual_demand * agg.directTotal;
+  const effOrderCost = product.ordering_cost + agg.extraOrder;
+  const ordering = (product.annual_demand / q) * effOrderCost;
+  const holdingBase = (q / 2.0) * hBase;
+  const iortExtra = (q / 2.0) * hIort;
+  const imaxExtra = q * hImax;
+  const ssHolding = product.safety_stock * (hBase + hIort + hImax);
+  const total = purchase + directExtra + ordering + holdingBase + iortExtra + imaxExtra + ssHolding;
+  return {
+    avg_bracket_price: avgBracketPrice,
+    avg_unit_cost: avgBracketPrice + agg.directTotal,
+    lot_cost: lotCost,
+    purchase,
+    direct_extra: directExtra,
+    ordering,
+    holding_base: holdingBase,
+    iort_extra: iortExtra,
+    imax_extra: imaxExtra,
+    ss_holding: ssHolding,
+    total,
+  };
+}
+
+function makeEmptyResult(modelName, modelKey) {
+  return {
+    model_name: modelName,
+    model_key: modelKey,
+    feasible: false,
+    optimal_qty: 0,
+    optimal_bracket_index: -1,
+    optimal_unit_price: 0,
+    avg_unit_cost: 0,
+    annual_purchase_cost: 0,
+    annual_direct_extra_cost: 0,
+    annual_ordering_cost: 0,
+    annual_holding_cost: 0,
+    annual_iort_extra_cost: 0,
+    annual_imax_extra_cost: 0,
+    safety_holding_cost: 0,
+    total_annual_cost: 0,
+    orders_per_year: 0,
+    cycle_time_days: 0,
+    daily_demand: 0,
+    rop: 0,
+    lot_cost: 0,
+    storage_utilization_pct: null,
+    budget_utilization_pct: null,
+    constraint_binding: [],
+    evaluations: [],
+    error_message: "",
+  };
+}
+
+function finalizeResult(product, res, qty, costs, bracketIdx, unitPrice, bindingNotes) {
+  const workDays = product.working_days || 365;
+  const dDaily = product.annual_demand / workDays;
+  const ordersPerYear = product.annual_demand / qty;
+  const cycleDays = workDays / ordersPerYear;
+  const rop = dDaily * product.lead_time_days + product.safety_stock;
+  res.feasible = true;
+  res.optimal_qty = qty;
+  res.optimal_bracket_index = bracketIdx;
+  res.optimal_unit_price = unitPrice;
+  res.avg_bracket_price = costs.avg_bracket_price;
+  res.avg_unit_cost = costs.avg_unit_cost;
+  res.annual_purchase_cost = costs.purchase;
+  res.annual_direct_extra_cost = costs.direct_extra;
+  res.annual_ordering_cost = costs.ordering;
+  res.annual_holding_cost = costs.holding_base;
+  res.annual_iort_extra_cost = costs.iort_extra;
+  res.annual_imax_extra_cost = costs.imax_extra;
+  res.safety_holding_cost = costs.ss_holding;
+  res.total_annual_cost = costs.total;
+  res.orders_per_year = ordersPerYear;
+  res.cycle_time_days = cycleDays;
+  res.daily_demand = dDaily;
+  res.rop = rop;
+  res.lot_cost = costs.lot_cost;
+  res.storage_utilization_pct = product.max_storage_qty ? (qty / product.max_storage_qty) * 100 : null;
+  res.budget_utilization_pct = product.max_budget ? (costs.lot_cost / product.max_budget) * 100 : null;
+  res.constraint_binding = bindingNotes;
+  return res;
+}
+
+function evaluateAllUnitsAtQ(product, q) {
+  const agg = aggregateExtraCosts(product);
+  const brackets = sortedBrackets(product);
+  let idx = 0;
+  for (let j = 0; j < brackets.length; j++) {
+    if (q + EPS >= brackets[j].min_qty) idx = j;
+    else break;
+  }
+  const cJ = brackets[idx].unit_price;
+  const lotCost = (cJ + agg.directTotal) * q;
+  const costs = computeCostBreakdown(product, q, cJ, lotCost);
+  return { bracketIdx: idx, unitPrice: cJ, total: costs.total, costs };
+}
+
+function evaluateIncrementalAtQ(product, q) {
+  const agg = aggregateExtraCosts(product);
+  const brackets = sortedBrackets(product);
+  const { effQ, vList } = computeIncrementalTables(brackets);
+  let idx = 0;
+  for (let j = 0; j < brackets.length; j++) {
+    if (q + EPS >= effQ[j]) idx = j;
+    else break;
+  }
+  const cJ = brackets[idx].unit_price;
+  const bracketLot = vList[idx] + cJ * (q - effQ[idx]);
+  const avgBracketC = bracketLot / q;
+  const totalLot = bracketLot + agg.directTotal * q;
+  const costs = computeCostBreakdown(product, q, avgBracketC, totalLot);
+  return { bracketIdx: idx, marginalPrice: cJ, avgUnitEff: costs.avg_unit_cost, total: costs.total, costs };
+}
+
+function solveBaseEOQ(product) {
+  const res = makeEmptyResult("İndirimsiz Baz EOQ", "base_eoq");
+  const errors = validateProduct(product);
+  if (errors.length) { res.error_message = errors.join("; "); return res; }
+
+  const agg = aggregateExtraCosts(product);
+  const brackets = sortedBrackets(product);
+  const c0 = brackets[0].unit_price;
+  const { hEff } = holdingComponents(product, c0);
+  const effS = product.ordering_cost + agg.extraOrder;
+  const rawEoq = Math.sqrt((2.0 * product.annual_demand * effS) / hEff);
+
+  let upper = Infinity;
+  let binding = [];
+  if (product.max_storage_qty != null && rawEoq > product.max_storage_qty + EPS) {
+    upper = Math.min(upper, product.max_storage_qty);
+    binding.push("Depo Kapasitesi");
+  }
+  if (product.max_budget != null) {
+    const maxQB = product.max_budget / (c0 + agg.directTotal);
+    if (maxQB <= EPS) { res.error_message = "Bütçe kısıtı yetersiz."; return res; }
+    if (rawEoq > maxQB + EPS) {
+      if (maxQB < upper - EPS) binding = ["Bütçe Kısıtı"];
+      else if (Math.abs(maxQB - upper) <= EPS) binding.push("Bütçe Kısıtı");
+      upper = Math.min(upper, maxQB);
+    }
+  }
+  const qOpt = Math.min(rawEoq, upper);
+  const lotCost = (c0 + agg.directTotal) * qOpt;
+  const costs = computeCostBreakdown(product, qOpt, c0, lotCost);
+  return finalizeResult(product, res, qOpt, costs, 0, c0, binding);
+}
+
+function solveAllUnits(product) {
+  const res = makeEmptyResult("Tüm Parti İndirimi", "all_units");
+  const errors = validateProduct(product);
+  if (errors.length) { res.error_message = errors.join("; "); return res; }
+
+  const agg = aggregateExtraCosts(product);
+  const brackets = sortedBrackets(product);
+  const m = brackets.length;
+  const evaluations = [];
+  let bestEval = null;
+  let bestCosts = null;
+  let bestBinding = [];
+
+  for (let j = 0; j < m; j++) {
+    const b = brackets[j];
+    const cJ = b.unit_price;
+    const { hEff } = holdingComponents(product, cJ);
+    const qMin = b.min_qty;
+    const qNext = j + 1 < m ? brackets[j + 1].min_qty : null;
+    const effS = product.ordering_cost + agg.extraOrder;
+    const rawEoq = Math.sqrt((2.0 * product.annual_demand * effS) / hEff);
+
+    const ev = {
+      index: j,
+      min_qty: qMin,
+      max_qty: qNext,
+      unit_price: cJ,
+      holding_cost_unit: hEff,
+      raw_eoq: rawEoq,
+      cumulative_v: 0,
+      offset_r: 0,
+      candidate_qty: null,
+      feasible: false,
+      status_note: "",
+      avg_unit_cost: null,
+      total_cost: null,
+      is_optimal: false,
+    };
+
+    const effLower = Math.max(qMin, EPS);
+    let upperCap = Infinity;
+    let capReasons = [];
+
+    if (product.max_storage_qty != null) {
+      if (product.max_storage_qty < upperCap - EPS) { upperCap = product.max_storage_qty; capReasons = ["Depo Kapasitesi"]; }
+      else if (Math.abs(product.max_storage_qty - upperCap) <= EPS) capReasons.push("Depo Kapasitesi");
+    }
+    if (product.max_budget != null) {
+      const qB = product.max_budget / (cJ + agg.directTotal);
+      if (qB < upperCap - EPS) { upperCap = qB; capReasons = ["Bütçe Kısıtı"]; }
+      else if (Math.abs(qB - upperCap) <= EPS) capReasons.push("Bütçe Kısıtı");
+    }
+
+    if (qMin > upperCap + EPS) {
+      ev.status_note = `Kısıt Dışı (${capReasons.join(", ")} < ${fmtG(qMin)})`;
+      evaluations.push(ev);
+      continue;
+    }
+
+    const bracketUpper = qNext !== null ? qNext - 1e-6 : Infinity;
+    const effectiveUpper = Math.min(upperCap, bracketUpper);
+    if (effectiveUpper < effLower - EPS) {
+      ev.status_note = "Geçersiz Aralık";
+      evaluations.push(ev);
+      continue;
+    }
+
+    let cand = null;
+    let bindingForBracket = [];
+
+    if (rawEoq < qMin - EPS) {
+      cand = qMin;
+      ev.status_note = `Kırılma Noktası (Q = ${fmtG(qMin)})`;
+    } else if (qNext !== null && rawEoq >= qNext - EPS) {
+      if (upperCap < qNext - EPS) {
+        cand = upperCap;
+        bindingForBracket = [...capReasons];
+        ev.status_note = `Kısıt Sınırında (${capReasons.join(", ")})`;
+      } else {
+        ev.status_note = `Üst Sınır Dışı (EOQ >= ${fmtG(qNext)})`;
+        evaluations.push(ev);
+        continue;
+      }
+    } else {
+      if (rawEoq > upperCap + EPS) {
+        cand = upperCap;
+        bindingForBracket = [...capReasons];
+        ev.status_note = `Kısıt Sınırında (${capReasons.join(", ")})`;
+      } else {
+        cand = rawEoq;
+        ev.status_note = "Geçerli (EOQ Kademe İçinde)";
+      }
+    }
+
+    const lotCost = (cJ + agg.directTotal) * cand;
+    const costs = computeCostBreakdown(product, cand, cJ, lotCost);
+    ev.candidate_qty = cand;
+    ev.feasible = true;
+    ev.avg_unit_cost = costs.avg_unit_cost;
+    ev.total_cost = costs.total;
+    evaluations.push(ev);
+
+    if (!bestEval || ev.total_cost < bestEval.total_cost - EPS) {
+      bestEval = ev;
+      bestCosts = costs;
+      bestBinding = bindingForBracket;
+    }
+  }
+
+  res.evaluations = evaluations;
+  if (!bestEval || !bestCosts) {
+    res.error_message = "Uygulanabilir bir kademe bulunamadı.";
+    return res;
+  }
+  bestEval.is_optimal = true;
+  return finalizeResult(product, res, bestEval.candidate_qty, bestCosts, bestEval.index, bestEval.unit_price, bestBinding);
+}
+
+function solveIncremental(product) {
+  const res = makeEmptyResult("Kademeli Parti İndirimi", "incremental");
+  const errors = validateProduct(product);
+  if (errors.length) { res.error_message = errors.join("; "); return res; }
+
+  const agg = aggregateExtraCosts(product);
+  const brackets = sortedBrackets(product);
+  const m = brackets.length;
+  const { effQ, vList, rList } = computeIncrementalTables(brackets);
+  const iSS = ssRateSum(product);
+  const cEk = agg.directTotal;
+
+  const evaluations = [];
+  let bestEval = null;
+  let bestCosts = null;
+  let bestBinding = [];
+
+  for (let j = 0; j < m; j++) {
+    const b = brackets[j];
+    const cJ = b.unit_price;
+    const { hEff } = holdingComponents(product, cJ);
+    const qLow = effQ[j];
+    const qNext = j + 1 < m ? effQ[j + 1] : null;
+    const vJ = vList[j];
+    const rJ = rList[j];
+    const effS = product.ordering_cost + agg.extraOrder;
+    const numerator = 2.0 * (product.annual_demand * (effS + rJ) + product.safety_stock * iSS * rJ);
+    const rawEoq = (numerator <= 0 || hEff <= 0) ? NaN : Math.sqrt(numerator / hEff);
+
+    const ev = {
+      index: j,
+      min_qty: b.min_qty,
+      max_qty: qNext,
+      unit_price: cJ,
+      holding_cost_unit: hEff,
+      raw_eoq: rawEoq,
+      cumulative_v: vJ,
+      offset_r: rJ,
+      candidate_qty: null,
+      feasible: false,
+      status_note: "",
+      avg_unit_cost: null,
+      total_cost: null,
+      is_optimal: false,
+    };
+
+    let upperCap = Infinity;
+    let capReasons = [];
+    if (product.max_storage_qty != null) {
+      if (product.max_storage_qty < upperCap - EPS) { upperCap = product.max_storage_qty; capReasons = ["Depo Kapasitesi"]; }
+      else if (Math.abs(product.max_storage_qty - upperCap) <= EPS) capReasons.push("Depo Kapasitesi");
+    }
+    if (product.max_budget != null) {
+      const minLotCash = vJ + cEk * qLow;
+      if (minLotCash > product.max_budget + EPS) {
+        ev.status_note = `Bütçe Yetersiz (Alt sınır tutarı=${fmtNum(minLotCash, 2)} > Bütçe)`;
+        evaluations.push(ev);
+        continue;
+      }
+      const qB = qLow + (product.max_budget - minLotCash) / (cJ + cEk);
+      if (qB < upperCap - EPS) { upperCap = qB; capReasons = ["Bütçe Kısıtı"]; }
+      else if (Math.abs(qB - upperCap) <= EPS) capReasons.push("Bütçe Kısıtı");
+    }
+
+    if (qLow > upperCap + EPS || upperCap <= EPS) {
+      ev.status_note = `Kısıt Dışı (${capReasons.join(", ")})`;
+      evaluations.push(ev);
+      continue;
+    }
+    if (Number.isNaN(rawEoq)) {
+      ev.status_note = "Geçersiz Fiyat Yapısı (S + R_j <= 0)";
+      evaluations.push(ev);
+      continue;
+    }
+
+    const lowerOk = j > 0 ? rawEoq > qLow + EPS : rawEoq > EPS;
+    const upperOk = qNext === null || rawEoq <= qNext + EPS;
+    let cand = null;
+    let bindingForBracket = [];
+
+    if (lowerOk && upperOk) {
+      if (rawEoq > upperCap + EPS) {
+        cand = upperCap;
+        bindingForBracket = [...capReasons];
+        ev.status_note = `Kısıt Sınırında (${capReasons.join(", ")})`;
+      } else {
+        cand = rawEoq;
+        ev.status_note = "Geçerli (İç Optimum)";
+      }
+    } else if (!lowerOk) {
+      ev.status_note = `Alt Sınır Dışı (Q* <= ${fmtG(qLow)})`;
+      evaluations.push(ev);
+      continue;
+    } else {
+      if (upperCap <= qNext + EPS && upperCap > qLow + EPS) {
+        cand = upperCap;
+        bindingForBracket = [...capReasons];
+        ev.status_note = `Kısıt Sınırında (${capReasons.join(", ")})`;
+      } else {
+        ev.status_note = `Üst Sınır Dışı (Q* > ${fmtG(qNext)})`;
+        evaluations.push(ev);
+        continue;
+      }
+    }
+
+    const bracketLot = vJ + cJ * (cand - qLow);
+    const avgBracketC = bracketLot / cand;
+    const totalLot = bracketLot + cEk * cand;
+    const costs = computeCostBreakdown(product, cand, avgBracketC, totalLot);
+
+    ev.candidate_qty = cand;
+    ev.feasible = true;
+    ev.avg_unit_cost = costs.avg_unit_cost;
+    ev.total_cost = costs.total;
+    evaluations.push(ev);
+
+    if (!bestEval || ev.total_cost < bestEval.total_cost - EPS) {
+      bestEval = ev;
+      bestCosts = costs;
+      bestBinding = bindingForBracket;
+    }
+  }
+
+  res.evaluations = evaluations;
+  if (!bestEval || !bestCosts) {
+    res.error_message = "Uygulanabilir bir kademeli çözüm bulunamadı.";
+    return res;
+  }
+  bestEval.is_optimal = true;
+  return finalizeResult(product, res, bestEval.candidate_qty, bestCosts, bestEval.index, bestEval.unit_price, bestBinding);
+}
+
+function analyzeProduct(product) {
+  const base = solveBaseEOQ(product);
+  const au = solveAllUnits(product);
+  const inc = solveIncremental(product);
+
+  const warnings = [];
+  const sb = sortedBrackets(product);
+  for (let i = 1; i < sb.length; i++) {
+    if (sb[i].unit_price >= sb[i - 1].unit_price) {
+      warnings.push(
+        `Uyarı: ${i + 1}. kademe fiyatı (${fmtTL(sb[i].unit_price)}), ${i}. kademe fiyatından (${fmtTL(sb[i - 1].unit_price)}) düşük değil.`
+      );
+    }
+  }
+
+  const savAu = base.feasible && au.feasible ? base.total_annual_cost - au.total_annual_cost : 0;
+  const savAuPct = base.feasible && base.total_annual_cost > 0 ? (savAu / base.total_annual_cost) * 100 : 0;
+  const savInc = base.feasible && inc.feasible ? base.total_annual_cost - inc.total_annual_cost : 0;
+  const savIncPct = base.feasible && base.total_annual_cost > 0 ? (savInc / base.total_annual_cost) * 100 : 0;
+  const diff = au.feasible && inc.feasible ? inc.total_annual_cost - au.total_annual_cost : 0;
+
+  let rec = "";
+  let recText = "";
+
+  if (!au.feasible && !inc.feasible) {
+    rec = "Çözüm Yok";
+    recText = "Veri hatası nedeniyle uygulanabilir çözüm bulunamadı.";
+  } else if (au.feasible && !inc.feasible) {
+    rec = "Tüm Parti İndirimi";
+    recText = `Yalnızca Tüm Parti modeli uygulanabilir. Önerilen sipariş miktarı Q* = ${fmtNum(au.optimal_qty, 1)} birim, yıllık toplam maliyet ${fmtTL(au.total_annual_cost)}.`;
+  } else if (inc.feasible && !au.feasible) {
+    rec = "Kademeli Parti İndirimi";
+    recText = `Yalnızca Kademeli model uygulanabilir. Önerilen sipariş miktarı Q* = ${fmtNum(inc.optimal_qty, 1)} birim, yıllık toplam maliyet ${fmtTL(inc.total_annual_cost)}.`;
+  } else if (Math.abs(diff) <= 1e-2) {
+    rec = "Eşit Maliyet (İki Model Aynı)";
+    recText = `Her iki model de yaklaşık aynı yıllık toplam maliyeti (${fmtTL(au.total_annual_cost)}) vermektedir (Q* = ${fmtNum(au.optimal_qty, 1)} birim, 1. kademe optimumu).`;
+  } else if (au.total_annual_cost < inc.total_annual_cost) {
+    rec = "Tüm Parti İndirimi";
+    recText = `Tüm Parti İndirimi modeli, Kademeli modele göre yıllık ${fmtTL(diff)} daha avantajlıdır. Önerilen politika: Her ${au.cycle_time_days.toFixed(1)} günde bir ${fmtNum(au.optimal_qty, 1)} birim sipariş (${au.optimal_bracket_index + 1}. kademe, ${fmtNum(au.optimal_unit_price, 2)} TL/birim). İndirimsiz EOQ'ya göre yıllık tasarruf: ${fmtTL(savAu)} (%${savAuPct.toFixed(2)}).`;
+  } else {
+    rec = "Kademeli Parti İndirimi";
+    recText = `Kademeli Parti İndirimi modeli, Tüm Parti modeline göre yıllık ${fmtTL(-diff)} daha avantajlıdır. Önerilen sipariş miktarı Q* = ${fmtNum(inc.optimal_qty, 1)} birim, ortalama birim maliyet ${fmtNum(inc.avg_unit_cost, 2)} TL/birim.`;
+  }
+
+  return {
+    product,
+    base_eoq: base,
+    all_units: au,
+    incremental: inc,
+    recommended_model: rec,
+    cost_difference: diff,
+    savings_all_units_vs_base: savAu,
+    savings_all_units_pct: savAuPct,
+    savings_incremental_vs_base: savInc,
+    savings_incremental_pct: savIncPct,
+    warnings,
+    recommendation_text: recText,
+  };
+}
+
+function sensitivityAnalysis(product, parameter, pctSteps) {
+  const aggBase = aggregateExtraCosts(product);
+  const baseVal = parameter === "all_holding"
+    ? product.holding_value + aggBase.iortFixed + aggBase.iortRate + aggBase.imaxFixed + aggBase.imaxRate
+    : product[parameter];
+
+  const rows = [];
+  for (const pct of pctSteps) {
+    const factor = 1 + pct / 100;
+    if (factor <= 0) continue;
+    const pCopy = JSON.parse(JSON.stringify(product));
+    let newVal = baseVal * factor;
+    if (parameter === "all_holding") {
+      pCopy.holding_value *= factor;
+      (pCopy.extra_costs || []).forEach(item => {
+        if (item.category === "iort" || item.category === "imax") {
+          item.value *= factor;
+        }
+      });
+    } else {
+      pCopy[parameter] = newVal;
+    }
+    const au = solveAllUnits(pCopy);
+    const inc = solveIncremental(pCopy);
+    rows.push({
+      pct,
+      param_value: newVal,
+      au_qty: au.feasible ? au.optimal_qty : null,
+      au_tc: au.feasible ? au.total_annual_cost : null,
+      au_bracket: au.feasible ? au.optimal_bracket_index + 1 : null,
+      inc_qty: inc.feasible ? inc.optimal_qty : null,
+      inc_tc: inc.feasible ? inc.total_annual_cost : null,
+      inc_bracket: inc.feasible ? inc.optimal_bracket_index + 1 : null,
+      diff: au.feasible && inc.feasible ? inc.total_annual_cost - au.total_annual_cost : null,
+    });
+  }
+  return rows;
+}
+
+function generateCostCurves(product, analysis, numPoints = 240) {
+  const brackets = sortedBrackets(product);
+  if (!brackets.length) return null;
+
+  const keyQs = brackets.filter(b => b.min_qty > 0).map(b => b.min_qty);
+  if (analysis.all_units.feasible) keyQs.push(analysis.all_units.optimal_qty);
+  if (analysis.incremental.feasible) keyQs.push(analysis.incremental.optimal_qty);
+  if (analysis.base_eoq.feasible) keyQs.push(analysis.base_eoq.optimal_qty);
+
+  const maxRef = keyQs.length ? Math.max(...keyQs) : 1000;
+  const qMax = Math.max(maxRef * 1.45, 50);
+  let minPosQ = Math.max(qMax * 0.03, 1);
+  if (analysis.all_units.feasible) {
+    minPosQ = Math.min(minPosQ, Math.max(analysis.all_units.optimal_qty * 0.25, 1));
+  }
+
+  const breakpoints = brackets.slice(1).map(b => b.min_qty).filter(q => q > minPosQ && q < qMax);
+  const edges = [minPosQ, ...breakpoints, qMax];
+  const ptsPerSeg = Math.max(25, Math.floor(numPoints / Math.max(edges.length - 1, 1)));
+
+  const auSegments = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    const a = edges[i];
+    const b = edges[i + 1];
+    if (b <= a + EPS) continue;
+    const right = i < edges.length - 2 ? b - 1e-4 : b;
+    const seg = [];
+    for (let k = 0; k <= ptsPerSeg; k++) {
+      const q = a + (right - a) * (k / ptsPerSeg);
+      const { total } = evaluateAllUnitsAtQ(product, q);
+      seg.push([q, total]);
+    }
+    auSegments.push(seg);
+  }
+
+  const incQSet = new Set();
+  for (let k = 0; k <= numPoints; k++) incQSet.add(minPosQ + (qMax - minPosQ) * (k / numPoints));
+  breakpoints.forEach(bp => incQSet.add(bp));
+  if (analysis.incremental.feasible) incQSet.add(analysis.incremental.optimal_qty);
+  const incQs = [...incQSet].filter(q => q > EPS).sort((x, y) => x - y);
+  const incPoints = incQs.map(q => [q, evaluateIncrementalAtQ(product, q).total]);
+
+  return { q_min: minPosQ, q_max: qMax, breakpoints, au_segments: auSegments, inc_points: incPoints };
+}
+
+function getSampleProducts() {
+  return [
+    normalizeProduct({
+      product_id: "URN-001",
+      name: "CNC Alüminyum Profil (6061)",
+      supplier: "Anadolu Metal A.Ş.",
+      annual_demand: 5000,
+      ordering_cost: 490,
+      holding_mode: "rate",
+      holding_value: 0.20,
+      brackets: [
+        { min_qty: 0, unit_price: 50 },
+        { min_qty: 1000, unit_price: 48 },
+        { min_qty: 2000, unit_price: 47.5 },
+      ],
+    }),
+    normalizeProduct({
+      product_id: "URN-002",
+      name: "Endüstriyel Rulman (6205-2RS)",
+      supplier: "Marmara Rulman Ltd.",
+      annual_demand: 12000,
+      ordering_cost: 350,
+      holding_mode: "rate",
+      holding_value: 0.25,
+      brackets: [
+        { min_qty: 0, unit_price: 100 },
+        { min_qty: 600, unit_price: 94 },
+        { min_qty: 1500, unit_price: 88 },
+        { min_qty: 3000, unit_price: 82 },
+      ],
+    }),
+    normalizeProduct({
+      product_id: "URN-003",
+      name: "Bakır Sargı Teli (1.5 mm, kg)",
+      supplier: "Ege Kablo Sanayi",
+      annual_demand: 2400,
+      ordering_cost: 600,
+      holding_mode: "fixed",
+      holding_value: 36,
+      brackets: [
+        { min_qty: 0, unit_price: 220 },
+        { min_qty: 300, unit_price: 205 },
+        { min_qty: 800, unit_price: 192 },
+      ],
+    }),
+  ];
+}
+
+/* =========================================================================
+ * 3. ÇEVRİMDIŞI GERÇEK EXCEL (.XLSX) ÜRETİCİ (HARİCİ KÜTÜPHANESİZ)
+ * ========================================================================= */
+const CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZipBlob(files) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBytes = enc.encode(f.name);
+    const dataBytes = typeof f.content === "string" ? enc.encode(f.content) : f.content;
+    const crc = crc32(dataBytes);
+    const size = dataBytes.length;
+
+    const lfh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lfh.buffer);
+    lv.setUint32(0, 0x04034B50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8
+    lv.setUint16(8, 0, true);      // STORE
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x21, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lfh.set(nameBytes, 30);
+
+    parts.push(lfh, dataBytes);
+
+    const cdh = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cdh.buffer);
+    cv.setUint32(0, 0x02014B50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x21, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cdh.set(nameBytes, 46);
+    central.push(cdh);
+
+    offset += lfh.length + dataBytes.length;
+  }
+
+  const centralSize = central.reduce((s, a) => s + a.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054B50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...parts, ...central, eocd], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+}
+
+function xmlEsc(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function colLetter(n) {
+  let s = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function makeSheetXml(rows, merges = [], colWidths = []) {
+  // Style IDs: 0=normal, 1=title, 2=header, 3=bold, 4=num, 5=boldNum, 6=optimal, 7=optimalNum, 8=accent, 9=accentNum
+  let colsXml = "";
+  if (colWidths.length) {
+    colsXml = "<cols>" + colWidths.map((w, i) =>
+      `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`
+    ).join("") + "</cols>";
+  }
+  let rowsXml = "";
+  rows.forEach((row, rIdx) => {
+    const rNum = rIdx + 1;
+    if (!row || !row.length) return;
+    let cellsXml = "";
+    row.forEach((cell, cIdx) => {
+      if (cell === null || cell === undefined) return;
+      const obj = (typeof cell === "object" && "v" in cell) ? cell : { v: cell, s: 0 };
+      const ref = `${colLetter(cIdx + 1)}${rNum}`;
+      const st = obj.s ? ` s="${obj.s}"` : "";
+      if (obj.f) {
+        cellsXml += `<c r="${ref}"${st}><f>${xmlEsc(obj.f)}</f></c>`;
+      } else if (typeof obj.v === "number" && Number.isFinite(obj.v)) {
+        cellsXml += `<c r="${ref}"${st}><v>${obj.v}</v></c>`;
+      } else {
+        cellsXml += `<c r="${ref}" t="inlineStr"${st}><is><t>${xmlEsc(obj.v)}</t></is></c>`;
+      }
+    });
+    rowsXml += `<row r="${rNum}">${cellsXml}</row>`;
+  });
+  const mergeXml = merges.length
+    ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`
+    : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`
+    + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+    + colsXml
+    + `<sheetData>${rowsXml}</sheetData>`
+    + mergeXml
+    + `</worksheet>`;
+}
+
+function buildXlsxBlob(analyses) {
+  const sheets = [];
+  const usedNames = new Set(["Portfoy_Ozeti"]);
+
+  function safeName(base) {
+    let clean = String(base).replace(/[\[\]:*?/\\]/g, "_").trim().slice(0, 28) || "Urun";
+    let name = clean;
+    let i = 2;
+    while (usedNames.has(name)) {
+      name = `${clean.slice(0, 25)}_${i++}`;
+    }
+    usedNames.add(name);
+    return name;
+  }
+
+  // Sayfa 1: Portföy Özeti
+  const sumRows = [
+    [{ v: "ÜRETİM PLANLAMA — PARTİ İNDİRİMLERİ KARAR DESTEK SİSTEMİ (PORTFÖY ÖZETİ)", s: 1 }],
+    [],
+    [
+      "Ürün ID", "Ürün Adı", "Tedarikçi", "Yıllık Talep (D)",
+      "Baz EOQ TC (TL)", "Tüm Parti Q*", "Tüm Parti TC (TL)", "Tüm Parti Kademe",
+      "Kademeli Q*", "Kademeli TC (TL)", "Kademeli Kademe", "Önerilen Model",
+    ].map(h => ({ v: h, s: 2 })),
+  ];
+
+  const startRow = 4;
+  analyses.forEach(an => {
+    const p = an.product;
+    const b = an.base_eoq, a = an.all_units, inc = an.incremental;
+    sumRows.push([
+      { v: p.product_id, s: 0 },
+      { v: p.name, s: 0 },
+      { v: p.supplier, s: 0 },
+      { v: p.annual_demand, s: 4 },
+      b.feasible ? { v: Number(b.total_annual_cost.toFixed(2)), s: 4 } : { v: "—", s: 0 },
+      a.feasible ? { v: Number(a.optimal_qty.toFixed(2)), s: 4 } : { v: "—", s: 0 },
+      a.feasible ? { v: Number(a.total_annual_cost.toFixed(2)), s: 4 } : { v: "—", s: 0 },
+      { v: a.feasible ? `K${a.optimal_bracket_index + 1}` : "Uygulanamaz", s: 0 },
+      inc.feasible ? { v: Number(inc.optimal_qty.toFixed(2)), s: 4 } : { v: "—", s: 0 },
+      inc.feasible ? { v: Number(inc.total_annual_cost.toFixed(2)), s: 4 } : { v: "—", s: 0 },
+      { v: inc.feasible ? `K${inc.optimal_bracket_index + 1}` : "Uygulanamaz", s: 0 },
+      { v: an.recommended_model, s: 0 },
+    ]);
+  });
+
+  if (analyses.length) {
+    const endRow = startRow + analyses.length - 1;
+    sumRows.push([
+      { v: "TOPLAM", s: 8 },
+      { v: "", s: 8 },
+      { v: "", s: 8 },
+      { v: 0, f: `SUM(D${startRow}:D${endRow})`, s: 9 },
+      { v: 0, f: `SUM(E${startRow}:E${endRow})`, s: 9 },
+      { v: "", s: 8 },
+      { v: 0, f: `SUM(G${startRow}:G${endRow})`, s: 9 },
+      { v: "", s: 8 },
+      { v: "", s: 8 },
+      { v: 0, f: `SUM(J${startRow}:J${endRow})`, s: 9 },
+      { v: "", s: 8 },
+      { v: "", s: 8 },
+    ]);
+  }
+
+  sheets.push({
+    name: "Portfoy_Ozeti",
+    xml: makeSheetXml(sumRows, ["A1:L1"], [14, 28, 20, 16, 18, 15, 18, 16, 15, 18, 16, 22]),
+  });
+
+  // Sayfa 2..N: Ürün detayları
+  analyses.forEach(an => {
+    const p = an.product;
+    const agg = aggregateExtraCosts(p);
+    const b = an.base_eoq, a = an.all_units, inc = an.incremental;
+    const holdDesc = p.holding_mode === "rate"
+      ? `%${(p.holding_value * 100).toFixed(2)}`
+      : `${fmtNum(p.holding_value, 2)} TL/birim/yıl`;
+    const iortDesc = formatCategorySummary(agg.iortFixed, agg.iortRate, "TL/birim/yıl");
+    const imaxDesc = formatCategorySummary(agg.imaxFixed, agg.imaxRate, "TL/birim/yıl");
+    const directDesc = agg.directTotal > 0
+      ? `${fmtNum(agg.directTotal, 2)} TL/birim` + (agg.directInHold > 0 ? ` (${fmtNum(agg.directInHold, 2)} TL elde tutma bazında)` : "")
+      : "0";
+    const orderExtraDesc = agg.extraOrder > 0 ? `${fmtNum(agg.extraOrder, 2)} TL/parti` : "0";
+
+    const rows = [
+      [{ v: `[${p.product_id}] ${p.name} — Parti İndirimleri Analiz Raporu`, s: 1 }],
+      [{ v: `Karar Önerisi: ${an.recommendation_text}`, s: 6 }],
+      [],
+      [{ v: "Ürün Parametreleri", s: 3 }],
+      [{ v: "Ürün ID", s: 3 }, { v: p.product_id, s: 0 }, null, { v: "Temel Elde Tutma", s: 3 }, { v: holdDesc, s: 0 }],
+      [{ v: "Ürün Adı", s: 3 }, { v: p.name, s: 0 }, null, { v: "Iort Ek Maliyeti", s: 3 }, { v: iortDesc, s: 0 }],
+      [{ v: "Tedarikçi", s: 3 }, { v: p.supplier || "—", s: 0 }, null, { v: "Imax Ek Maliyeti", s: 3 }, { v: imaxDesc, s: 0 }],
+      [{ v: "Yıllık Talep (D)", s: 3 }, { v: p.annual_demand, s: 4 }, null, { v: "Direkt Satın Alma Ek", s: 3 }, { v: directDesc, s: 0 }],
+      [{ v: "Sipariş Maliyeti (S)", s: 3 }, { v: p.ordering_cost, s: 4 }, null, { v: "Parti Başına Ek Maliyet", s: 3 }, { v: orderExtraDesc, s: 0 }],
+      [{ v: "Önerilen Model", s: 3 }, { v: an.recommended_model, s: 0 }],
+    ];
+
+    if (agg.items.length) {
+      rows.push([]);
+      rows.push([{ v: "Ek Maliyet Kalemleri", s: 3 }]);
+      rows.push(["Maliyet Adı", "Maliyet Kalemi", "Değer", "Not"].map(h => ({ v: h, s: 2 })));
+      agg.items.forEach(item => {
+        rows.push([
+          { v: item.name, s: 0 },
+          { v: EXTRA_CATEGORY_LABELS[item.category], s: 0 },
+          { v: formatExtraCostValue(item), s: 0 },
+          { v: formatExtraCostNote(item), s: 0 },
+        ]);
+      });
+    }
+
+    rows.push([]);
+    rows.push([{ v: "Model Karşılaştırması", s: 3 }]);
+    rows.push(["Metrik", "İndirimsiz Baz EOQ", "Tüm Parti İndirimi", "Kademeli Parti İndirimi"].map(h => ({ v: h, s: 2 })));
+
+    const metrics = [
+      ["Optimum Sipariş Miktarı (Q*)", b.optimal_qty, a.optimal_qty, inc.optimal_qty, false],
+      ["Ortalama Birim Maliyet (TL)", b.avg_unit_cost, a.avg_unit_cost, inc.avg_unit_cost, false],
+      ["Yıllık Satın Alma Maliyeti (TL)", b.annual_purchase_cost, a.annual_purchase_cost, inc.annual_purchase_cost, false],
+      ["Direkt Satın Alma Ek Maliyeti (TL)", b.annual_direct_extra_cost, a.annual_direct_extra_cost, inc.annual_direct_extra_cost, false],
+      ["Yıllık Sipariş Maliyeti (TL)", b.annual_ordering_cost, a.annual_ordering_cost, inc.annual_ordering_cost, false],
+      ["Temel Elde Tutma Maliyeti (TL)", b.annual_holding_cost, a.annual_holding_cost, inc.annual_holding_cost, false],
+      ["Ek Iort Maliyeti (TL)", b.annual_iort_extra_cost, a.annual_iort_extra_cost, inc.annual_iort_extra_cost, false],
+      ["Ek Imax Maliyeti (TL)", b.annual_imax_extra_cost, a.annual_imax_extra_cost, inc.annual_imax_extra_cost, false],
+      ["TOPLAM YILLIK MALİYET (TL)", b.total_annual_cost, a.total_annual_cost, inc.total_annual_cost, true],
+      ["Yıllık Sipariş Sayısı", b.orders_per_year, a.orders_per_year, inc.orders_per_year, false],
+      ["Çevrim Süresi (Gün)", b.cycle_time_days, a.cycle_time_days, inc.cycle_time_days, false],
+      ["Tek Sipariş Tutarı (TL)", b.lot_cost, a.lot_cost, inc.lot_cost, false],
+    ];
+    metrics.forEach(([lbl, vb, va, vi, isTot]) => {
+      rows.push([
+        { v: lbl, s: isTot ? 8 : 0 },
+        b.feasible ? { v: Number(vb.toFixed(2)), s: isTot ? 9 : 4 } : { v: "Uygulanamaz", s: 0 },
+        a.feasible ? { v: Number(va.toFixed(2)), s: isTot ? 9 : 4 } : { v: "Uygulanamaz", s: 0 },
+        inc.feasible ? { v: Number(vi.toFixed(2)), s: isTot ? 9 : 4 } : { v: "Uygulanamaz", s: 0 },
+      ]);
+    });
+
+    rows.push([]);
+    rows.push([{ v: "Tüm Parti İndirimi — Kademe Değerlendirmesi", s: 3 }]);
+    rows.push(["Kademe", "Alt Sınır", "Üst Sınır", "Birim Fiyat", "H_eff,j", "Ham EOQ", "Aday Q", "Durum", "Yıllık TC (TL)"].map(h => ({ v: h, s: 2 })));
+    a.evaluations.forEach(ev => {
+      const ts = ev.is_optimal ? 6 : 0;
+      const ns = ev.is_optimal ? 7 : 4;
+      rows.push([
+        { v: `K${ev.index + 1}`, s: ts },
+        { v: ev.min_qty, s: ns },
+        ev.max_qty !== null ? { v: ev.max_qty, s: ns } : { v: "Sonsuz", s: ts },
+        { v: ev.unit_price, s: ns },
+        { v: Number(ev.holding_cost_unit.toFixed(2)), s: ns },
+        { v: Number(ev.raw_eoq.toFixed(2)), s: ns },
+        ev.candidate_qty !== null ? { v: Number(ev.candidate_qty.toFixed(2)), s: ns } : { v: "—", s: ts },
+        { v: ev.is_optimal ? `OPTİMUM - ${ev.status_note}` : ev.status_note, s: ts },
+        ev.total_cost !== null ? { v: Number(ev.total_cost.toFixed(2)), s: ns } : { v: "—", s: ts },
+      ]);
+    });
+
+    rows.push([]);
+    rows.push([{ v: "Kademeli Parti İndirimi — Kademe Değerlendirmesi", s: 3 }]);
+    rows.push(["Kademe", "Alt Sınır", "c_j", "V_j (Kümülatif)", "R_j (Fark)", "Q_j*", "Aday Q", "Ort. Birim Fiyat", "Durum", "Yıllık TC (TL)"].map(h => ({ v: h, s: 2 })));
+    inc.evaluations.forEach(ev => {
+      const ts = ev.is_optimal ? 6 : 0;
+      const ns = ev.is_optimal ? 7 : 4;
+      rows.push([
+        { v: `K${ev.index + 1}`, s: ts },
+        { v: ev.min_qty, s: ns },
+        { v: ev.unit_price, s: ns },
+        { v: Number(ev.cumulative_v.toFixed(2)), s: ns },
+        { v: Number(ev.offset_r.toFixed(2)), s: ns },
+        Number.isFinite(ev.raw_eoq) ? { v: Number(ev.raw_eoq.toFixed(2)), s: ns } : { v: "—", s: ts },
+        ev.candidate_qty !== null ? { v: Number(ev.candidate_qty.toFixed(2)), s: ns } : { v: "—", s: ts },
+        ev.avg_unit_cost !== null ? { v: Number(ev.avg_unit_cost.toFixed(2)), s: ns } : { v: "—", s: ts },
+        { v: ev.is_optimal ? `OPTİMUM - ${ev.status_note}` : ev.status_note, s: ts },
+        ev.total_cost !== null ? { v: Number(ev.total_cost.toFixed(2)), s: ns } : { v: "—", s: ts },
+      ]);
+    });
+
+    sheets.push({
+      name: safeName(p.product_id),
+      xml: makeSheetXml(rows, ["A1:I1", "A2:I2"], [30, 18, 18, 22, 18, 14, 14, 24, 24, 18]),
+    });
+  });
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>
+  <fonts count="4">
+    <font><sz val="10"/><color rgb="FF1E293B"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1E293B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEFF6FF"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="10">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="1" applyFont="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="3" fillId="0" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="3" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="3" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}
+</Types>`;
+
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    ${sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}
+  </sheets>
+</workbook>`;
+
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}
+  <Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const zipFiles = [
+    { name: "[Content_Types].xml", content: contentTypes },
+    { name: "_rels/.rels", content: rootRels },
+    { name: "xl/workbook.xml", content: wbXml },
+    { name: "xl/_rels/workbook.xml.rels", content: wbRels },
+    { name: "xl/styles.xml", content: stylesXml },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, content: s.xml })),
+  ];
+
+  return buildZipBlob(zipFiles);
+}
+
+/* =========================================================================
+ * 4. CANVAS GRAFİK BİLEŞENLERİ (HİGH-DPI + İNTERAKTİF HOVER)
+ * ========================================================================= */
+const CHART_COLORS = {
+  bg: "#FFFFFF",
+  grid: "#E5E7EB",
+  axis: "#6B7280",
+  text: "#1F2937",
+  muted: "#6B7280",
+  all_units: "#2563EB",
+  incremental: "#EA580C",
+  breakpoint: "#9CA3AF",
+  purchase: "#3B82F6",
+  ordering: "#F59E0B",
+  holding: "#10B981",
+  tooltip_bg: "#111827",
+  tooltip_fg: "#F9FAFB",
+};
+
+function setupHiDpiCanvas(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = Math.max(Math.floor(rect.width), 280);
+  const h = Math.max(Math.floor(rect.height), 180);
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+const curveChartState = {
+  product: null,
+  analysis: null,
+  curveData: null,
+  showAu: true,
+  showInc: true,
+  plotBox: [82, 44, 400, 260],
+  xRange: [0, 100],
+  yRange: [0, 100],
+  hoverX: null,
+};
+
+function drawCostCurveChart() {
+  const canvas = document.getElementById("canvasCostCurve");
+  const { ctx, w, h } = setupHiDpiCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = CHART_COLORS.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const st = curveChartState;
+  if (!st.product || !st.analysis || !st.curveData) {
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.font = "13px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Maliyet eğrisi çizmek için bir ürün seçin ve hesaplayın.", w / 2, h / 2);
+    return;
+  }
+
+  const padL = 82, padR = 26, padT = 44, padB = 50;
+  const x0 = padL, y0 = padT, x1 = w - padR, y1 = h - padB;
+  if (x1 <= x0 + 40 || y1 <= y0 + 40) return;
+  st.plotBox = [x0, y0, x1, y1];
+
+  const { q_max: qMax, au_segments: auSegs, inc_points: incPts, breakpoints } = st.curveData;
+  const allYs = [];
+  if (st.showAu) auSegs.forEach(seg => seg.forEach(pt => allYs.push(pt[1])));
+  if (st.showInc) incPts.forEach(pt => allYs.push(pt[1]));
+  if (!allYs.length) return;
+
+  allYs.sort((a, b) => a - b);
+  let yMinRaw = allYs[0];
+  const p92 = allYs[Math.min(allYs.length - 1, Math.floor(allYs.length * 0.92))];
+  const yMaxRaw = Math.max(p92, yMinRaw * 1.05);
+  if (st.analysis.all_units.feasible) yMinRaw = Math.min(yMinRaw, st.analysis.all_units.total_annual_cost);
+  if (st.analysis.incremental.feasible) yMinRaw = Math.min(yMinRaw, st.analysis.incremental.total_annual_cost);
+
+  const ySpan = Math.max(yMaxRaw - yMinRaw, yMinRaw * 0.05, 1);
+  const ymin = Math.max(0, yMinRaw - ySpan * 0.10);
+  const ymax = yMaxRaw + ySpan * 0.14;
+
+  st.xRange = [0, qMax];
+  st.yRange = [ymin, ymax];
+
+  const toX = q => x0 + (q / qMax) * (x1 - x0);
+  const toY = tc => y1 - ((tc - ymin) / (ymax - ymin)) * (y1 - y0);
+
+  // Başlık
+  ctx.fillStyle = CHART_COLORS.text;
+  ctx.font = "700 13px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Toplam Yıllık Maliyet Eğrileri — [${st.product.product_id}] ${st.product.name}`, x0, 18);
+
+  // Izgara
+  ctx.font = "11px 'Segoe UI', sans-serif";
+  for (let i = 0; i <= 5; i++) {
+    const frac = i / 5;
+    const yv = ymin + (ymax - ymin) * frac;
+    const cy = toY(yv);
+    ctx.strokeStyle = CHART_COLORS.grid;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fmtAxis(yv), x0 - 8, cy);
+
+    const xv = qMax * frac;
+    const cx = toX(xv);
+    ctx.strokeStyle = CHART_COLORS.grid;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y1); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(fmtAxis(xv), cx, y1 + 8);
+  }
+
+  // Eksenler
+  ctx.strokeStyle = CHART_COLORS.axis;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+
+  ctx.fillStyle = CHART_COLORS.text;
+  ctx.font = "700 12px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.fillText("Sipariş Miktarı (Q - Birim)", (x0 + x1) / 2, h - 6);
+
+  ctx.save();
+  ctx.translate(16, (y0 + y1) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Yıllık TC (TL)", 0, 0);
+  ctx.restore();
+
+  // Kırılma noktaları
+  breakpoints.forEach(bp => {
+    const cx = toX(bp);
+    ctx.strokeStyle = CHART_COLORS.breakpoint;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y1); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#4B5563";
+    ctx.font = "11px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(`q=${fmtG(bp)}`, cx + 4, y0 + 4);
+  });
+
+  // Kademeli Eğri
+  if (st.showInc && incPts.length >= 2) {
+    ctx.strokeStyle = CHART_COLORS.incremental;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    let started = false;
+    incPts.forEach(([q, tc]) => {
+      if (tc <= ymax * 1.15) {
+        const cx = toX(q);
+        const cy = Math.max(y0, Math.min(y1, toY(tc)));
+        if (!started) { ctx.moveTo(cx, cy); started = true; }
+        else ctx.lineTo(cx, cy);
+      }
+    });
+    ctx.stroke();
+  }
+
+  // Tüm Parti Eğrisi
+  if (st.showAu) {
+    let prevEnd = null;
+    auSegs.forEach(seg => {
+      const pts = [];
+      seg.forEach(([q, tc]) => {
+        if (tc <= ymax * 1.15) {
+          pts.push([toX(q), Math.max(y0, Math.min(y1, toY(tc)))]);
+        }
+      });
+      if (pts.length >= 2) {
+        ctx.strokeStyle = CHART_COLORS.all_units;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+        if (prevEnd) {
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath(); ctx.moveTo(prevEnd[0], prevEnd[1]); ctx.lineTo(pts[0][0], pts[0][1]); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        prevEnd = pts[pts.length - 1];
+      }
+    });
+  }
+
+  function drawOptBadge(bx, by, txt, color, above) {
+    ctx.font = "700 11px 'Segoe UI', sans-serif";
+    const tw = ctx.measureText(txt).width;
+    const clampedX = Math.max(x0 + tw / 2 + 8, Math.min(x1 - tw / 2 - 8, bx));
+    const ty = above ? by - 16 : by + 16;
+    const rw = tw + 10, rh = 18;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.fillRect(clampedX - rw / 2, ty - rh / 2, rw, rh);
+    ctx.strokeRect(clampedX - rw / 2, ty - rh / 2, rw, rh);
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(txt, clampedX, ty);
+  }
+
+  if (st.showAu && st.analysis.all_units.feasible) {
+    const au = st.analysis.all_units;
+    const cx = toX(au.optimal_qty);
+    const cy = Math.max(y0, Math.min(y1, toY(au.total_annual_cost)));
+    ctx.fillStyle = CHART_COLORS.all_units;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawOptBadge(cx, cy, `Tüm Parti Q*=${fmtNum(au.optimal_qty, 1)}`, CHART_COLORS.all_units, true);
+  }
+
+  if (st.showInc && st.analysis.incremental.feasible) {
+    const inc = st.analysis.incremental;
+    const cx = toX(inc.optimal_qty);
+    const cy = Math.max(y0, Math.min(y1, toY(inc.total_annual_cost)));
+    ctx.fillStyle = CHART_COLORS.incremental;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 2;
+    ctx.fillRect(cx - 5.5, cy - 5.5, 11, 11);
+    ctx.strokeRect(cx - 5.5, cy - 5.5, 11, 11);
+    let above = true;
+    if (st.analysis.all_units.feasible) {
+      const auCx = toX(st.analysis.all_units.optimal_qty);
+      const auCy = Math.max(y0, Math.min(y1, toY(st.analysis.all_units.total_annual_cost)));
+      if (Math.abs(cx - auCx) < 120 && Math.abs(cy - auCy) < 42) above = cy < auCy;
+    }
+    drawOptBadge(cx, cy, `Kademeli Q*=${fmtNum(inc.optimal_qty, 1)}`, CHART_COLORS.incremental, above);
+  }
+
+  // Lejant
+  let lx = x1 - 6;
+  ctx.font = "700 11.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  if (st.showInc) {
+    ctx.fillStyle = CHART_COLORS.incremental;
+    ctx.fillText("■ Kademeli Parti", lx, 18);
+    lx -= 120;
+  }
+  if (st.showAu) {
+    ctx.fillStyle = CHART_COLORS.all_units;
+    ctx.fillText("● Tüm Parti", lx, 18);
+  }
+
+  // Hover Crosshair & Tooltip
+  if (st.hoverX !== null && st.hoverX >= x0 && st.hoverX <= x1) {
+    const q = ((st.hoverX - x0) / (x1 - x0)) * qMax;
+    if (q >= 1) {
+      ctx.strokeStyle = "#94A3B8";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(st.hoverX, y0); ctx.lineTo(st.hoverX, y1); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const lines = [`Q = ${fmtNum(q, 1)} birim`];
+      if (st.showAu) {
+        const evAu = evaluateAllUnitsAtQ(st.product, q);
+        lines.push(`Tüm Parti (K${evAu.bracketIdx + 1}, ${fmtTL(evAu.unitPrice)}): ${fmtTL(evAu.total)}`);
+        const cy = toY(evAu.total);
+        if (cy >= y0 && cy <= y1) {
+          ctx.fillStyle = CHART_COLORS.all_units;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(st.hoverX, cy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      if (st.showInc) {
+        const evIn = evaluateIncrementalAtQ(st.product, q);
+        lines.push(`Kademeli (K${evIn.bracketIdx + 1}, ort ${fmtTL(evIn.avgUnitEff)}): ${fmtTL(evIn.total)}`);
+        const cy = toY(evIn.total);
+        if (cy >= y0 && cy <= y1) {
+          ctx.fillStyle = CHART_COLORS.incremental;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(st.hoverX, cy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      ctx.font = "11.5px 'Segoe UI', sans-serif";
+      const boxW = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18;
+      const boxH = lines.length * 17 + 12;
+      let tx = st.hoverX + 12;
+      if (tx + boxW > x1) tx = Math.max(x0 + 6, st.hoverX - boxW - 12);
+      const ty = y0 + 10;
+
+      ctx.fillStyle = CHART_COLORS.tooltip_bg;
+      ctx.strokeStyle = "#374151";
+      ctx.lineWidth = 1;
+      ctx.fillRect(tx, ty, boxW, boxH);
+      ctx.strokeRect(tx, ty, boxW, boxH);
+
+      ctx.fillStyle = CHART_COLORS.tooltip_fg;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      lines.forEach((l, i) => ctx.fillText(l, tx + 9, ty + 7 + i * 17));
+    }
+  }
+}
+
+function drawBreakdownChart(analysis) {
+  const canvas = document.getElementById("canvasBreakdown");
+  const { ctx, w, h } = setupHiDpiCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = CHART_COLORS.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  if (!analysis) {
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.font = "12.5px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Karşılaştırma verisi yok.", w / 2, h / 2);
+    return;
+  }
+
+  const bars = [
+    ["Baz EOQ", "(İndirimsiz)", analysis.base_eoq],
+    ["Tüm Parti", "İndirimi", analysis.all_units],
+    ["Kademeli", "İndirim", analysis.incremental],
+  ].filter(b => b[2].feasible);
+
+  if (!bars.length) return;
+
+  const padL = 74, padR = 24, padT = 44, padB = 46;
+  const x0 = padL, y0 = padT, x1 = w - padR, y1 = h - padB;
+  if (x1 <= x0 + 40 || y1 <= y0 + 40) return;
+
+  const maxTC = Math.max(...bars.map(b => b[2].total_annual_cost)) * 1.15;
+  if (maxTC <= 0) return;
+
+  ctx.fillStyle = CHART_COLORS.text;
+  ctx.font = "700 13px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Yıllık Toplam Maliyet Kırılımı (TL)", x0, 17);
+
+  ctx.font = "700 11.5px 'Segoe UI', sans-serif";
+  ctx.fillStyle = CHART_COLORS.purchase; ctx.fillText("■ Satın Alma", x1 - 215, 17);
+  ctx.fillStyle = CHART_COLORS.ordering; ctx.fillText("■ Sipariş", x1 - 125, 17);
+  ctx.fillStyle = CHART_COLORS.holding;  ctx.fillText("■ Tutma", x1 - 62, 17);
+
+  ctx.font = "11px 'Segoe UI', sans-serif";
+  for (let i = 0; i <= 4; i++) {
+    const yv = maxTC * (i / 4);
+    const cy = y1 - (yv / maxTC) * (y1 - y0);
+    ctx.strokeStyle = CHART_COLORS.grid;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fmtAxis(yv), x0 - 7, cy);
+  }
+
+  ctx.strokeStyle = CHART_COLORS.axis;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+
+  const slotW = (x1 - x0) / bars.length;
+  const barW = Math.min(slotW * 0.44, 78);
+
+  bars.forEach(([l1, l2, res], idx) => {
+    const cx = x0 + slotW * (idx + 0.5);
+    const bx0 = cx - barW / 2;
+    let currY = y1;
+    const segs = [
+      [res.annual_purchase_cost + res.annual_direct_extra_cost, CHART_COLORS.purchase],
+      [res.annual_ordering_cost, CHART_COLORS.ordering],
+      [res.annual_holding_cost + res.annual_iort_extra_cost + res.annual_imax_extra_cost + res.safety_holding_cost, CHART_COLORS.holding],
+    ];
+    segs.forEach(([val, col]) => {
+      const sh = (val / maxTC) * (y1 - y0);
+      if (sh > 0.5) {
+        ctx.fillStyle = col;
+        ctx.fillRect(bx0, currY - sh, barW, sh);
+        currY -= sh;
+      }
+    });
+
+    ctx.fillStyle = CHART_COLORS.text;
+    ctx.font = "700 11.5px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`${fmtNum(res.total_annual_cost, 0)} TL`, cx, currY - 4);
+
+    ctx.font = "11.5px 'Segoe UI', sans-serif";
+    ctx.textBaseline = "top";
+    ctx.fillText(l1, cx, y1 + 7);
+    ctx.fillText(l2, cx, y1 + 21);
+  });
+}
+
+function drawSensitivityChart(canvasId, rows, title, keys) {
+  const canvas = document.getElementById(canvasId);
+  const { ctx, w, h } = setupHiDpiCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = CHART_COLORS.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  if (!rows || !rows.length) {
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.font = "12.5px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Duyarlılık verisi yok.", w / 2, h / 2);
+    return;
+  }
+
+  const [kAu, kInc] = keys;
+  const vals = [];
+  rows.forEach(r => {
+    if (r[kAu] !== null) vals.push(r[kAu]);
+    if (r[kInc] !== null) vals.push(r[kInc]);
+  });
+  if (!vals.length) return;
+
+  const padL = 74, padR = 20, padT = 50, padB = 42;
+  const x0 = padL, y0 = padT, x1 = w - padR, y1 = h - padB;
+  if (x1 <= x0 + 40 || y1 <= y0 + 40) return;
+
+  const yMinRaw = Math.min(...vals);
+  const yMaxRaw = Math.max(...vals);
+  const span = Math.max(yMaxRaw - yMinRaw, yMaxRaw * 0.08, 1);
+  const ymin = Math.max(0, yMinRaw - span * 0.12);
+  const ymax = yMaxRaw + span * 0.14;
+
+  const pcts = rows.map(r => r.pct);
+  let pmin = Math.min(...pcts), pmax = Math.max(...pcts);
+  if (pmax === pmin) { pmin -= 10; pmax += 10; }
+
+  const tx = p => x0 + ((p - pmin) / (pmax - pmin)) * (x1 - x0);
+  const ty = v => y1 - ((v - ymin) / (ymax - ymin)) * (y1 - y0);
+
+  ctx.fillStyle = CHART_COLORS.text;
+  ctx.font = "700 12.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(title, x0, 15);
+
+  ctx.font = "700 11px 'Segoe UI', sans-serif";
+  ctx.fillStyle = CHART_COLORS.all_units; ctx.fillText("● Tüm Parti", x0, 33);
+  ctx.fillStyle = CHART_COLORS.incremental; ctx.fillText("■ Kademeli", x0 + 88, 33);
+
+  ctx.font = "10.5px 'Segoe UI', sans-serif";
+  for (let i = 0; i <= 4; i++) {
+    const yv = ymin + (ymax - ymin) * (i / 4);
+    const cy = ty(yv);
+    ctx.strokeStyle = CHART_COLORS.grid;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = CHART_COLORS.muted;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fmtAxis(yv), x0 - 6, cy);
+  }
+
+  if (pmin <= 0 && 0 <= pmax) {
+    const cx0 = tx(0);
+    ctx.strokeStyle = "#9CA3AF";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(cx0, y0); ctx.lineTo(cx0, y1); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  rows.forEach(r => {
+    if (rows.length <= 13 || r.pct % 20 === 0) {
+      ctx.fillStyle = CHART_COLORS.muted;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText(`${r.pct >= 0 ? "+" : ""}${r.pct}%`, tx(r.pct), y1 + 8);
+    }
+  });
+
+  ctx.strokeStyle = CHART_COLORS.axis;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+
+  ctx.fillStyle = CHART_COLORS.muted;
+  ctx.font = "11px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.fillText("Parametre Değişimi (%)", (x0 + x1) / 2, h - 4);
+
+  [[kInc, CHART_COLORS.incremental, true], [kAu, CHART_COLORS.all_units, false]].forEach(([key, col, isSq]) => {
+    const pts = rows.filter(r => r[key] !== null).map(r => [tx(r.pct), ty(r[key])]);
+    if (pts.length >= 2) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+    }
+    pts.forEach(([cx, cy]) => {
+      ctx.fillStyle = col;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 1.5;
+      if (isSq) {
+        ctx.fillRect(cx - 3.5, cy - 3.5, 7, 7);
+        ctx.strokeRect(cx - 3.5, cy - 3.5, 7, 7);
+      } else {
+        ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    });
+  });
+}
+
+/* =========================================================================
+ * 5. UYGULAMA DURUMU VE ARAYÜZ YÖNETİMİ
+ * ========================================================================= */
+const state = {
+  products: [],
+  analyses: {},
+  selectedProductId: null,
+  editingExtraCosts: [],
+  selectedExtraCostIdx: -1,
+  editingBrackets: [],
+  selectedBracketIdx: -1,
+  isNewDraft: true,
+};
+
+function setStatus(msg) {
+  document.getElementById("statusBar").textContent = msg;
+}
+
+function getSelectedProduct() {
+  return state.products.find(p => p.product_id === state.selectedProductId) || null;
+}
+
+function nextSuggestedId() {
+  const existing = new Set(state.products.map(p => p.product_id.toUpperCase()));
+  let n = state.products.length + 1;
+  while (existing.has(`URN-${String(n).padStart(3, "0")}`)) n++;
+  return `URN-${String(n).padStart(3, "0")}`;
+}
+
+function recomputeAll() {
+  state.products = sortProductsById(state.products);
+  state.analyses = {};
+  state.products.forEach(p => { state.analyses[p.product_id] = analyzeProduct(p); });
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === tabId));
+  if (tabId === "tab-charts") requestAnimationFrame(refreshChartsTab);
+  if (tabId === "tab-sensitivity") requestAnimationFrame(refreshSensitivityTab);
+}
+
+function getHoldMode() {
+  const el = document.querySelector('input[name="holdMode"]:checked');
+  return el ? el.value : "rate";
+}
+
+function updateHoldingLabel() {
+  document.getElementById("lblHoldVal").textContent =
+    getHoldMode() === "rate" ? "Elde Tutma Oranı (%) *:" : "Sabit Elde Tutma (TL/birim/yıl) *:";
+}
+
+function updateExtraCostCategoryUI() {
+  const cat = document.getElementById("selEcCategory").value;
+  const selMode = document.getElementById("selEcMode");
+  const wrapHold = document.getElementById("wrapEcDirectHold");
+  const prevVal = selMode.value;
+
+  if (cat === "iort" || cat === "imax") {
+    selMode.innerHTML = `<option value="fixed">TL/birim/yıl</option><option value="rate">% Oran</option>`;
+    selMode.value = prevVal === "rate" ? "rate" : "fixed";
+    selMode.disabled = false;
+    wrapHold.classList.add("hidden");
+  } else if (cat === "direct") {
+    selMode.innerHTML = `<option value="fixed">TL/birim</option>`;
+    selMode.value = "fixed";
+    selMode.disabled = true;
+    wrapHold.classList.remove("hidden");
+  } else {
+    selMode.innerHTML = `<option value="fixed">TL/parti</option>`;
+    selMode.value = "fixed";
+    selMode.disabled = true;
+    wrapHold.classList.add("hidden");
+  }
+}
+
+function resetExtraCostInputs() {
+  document.getElementById("inpEcName").value = "";
+  document.getElementById("selEcCategory").value = "iort";
+  document.getElementById("inpEcVal").value = "";
+  document.getElementById("chkEcDirectHold").checked = false;
+  updateExtraCostCategoryUI();
+}
+
+function refreshExtraCostsTable() {
+  const tbody = document.getElementById("tbodyExtraCosts");
+  const sumEl = document.getElementById("lblExtraSummary");
+  const items = state.editingExtraCosts;
+
+  if (!items.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94A3B8; padding:10px;">Henüz ek maliyet eklenmedi.</td></tr>`;
+    sumEl.classList.add("hidden");
+    return;
+  }
+
+  tbody.innerHTML = items.map((item, i) => {
+    const selCls = i === state.selectedExtraCostIdx ? "selected clickable" : "clickable";
+    return `<tr class="${selCls}" data-ecidx="${i}">
+      <td>${escHtml(item.name)}</td>
+      <td>${escHtml(EXTRA_CATEGORY_LABELS[item.category])}</td>
+      <td class="num">${escHtml(formatExtraCostValue(item))}</td>
+      <td>${escHtml(formatExtraCostNote(item))}</td>
+    </tr>`;
+  }).join("");
+
+  const agg = aggregateExtraCosts({ extra_costs: items });
+  const parts = [];
+  if (agg.iortFixed > 0 || agg.iortRate > 0) parts.push(`Iort: ${formatCategorySummary(agg.iortFixed, agg.iortRate, "TL/birim/yıl")}`);
+  if (agg.imaxFixed > 0 || agg.imaxRate > 0) parts.push(`Imax: ${formatCategorySummary(agg.imaxFixed, agg.imaxRate, "TL/birim/yıl")}`);
+  if (agg.directTotal > 0) {
+    parts.push(`Direkt Satın Alma Ek: ${fmtNum(agg.directTotal, 2)} TL/birim` + (agg.directInHold > 0 ? ` (${fmtNum(agg.directInHold, 2)} TL elde tutma bazında)` : ""));
+  }
+  if (agg.extraOrder > 0) parts.push(`Parti Başına Ek: ${fmtNum(agg.extraOrder, 2)} TL/parti`);
+
+  if (parts.length) {
+    sumEl.textContent = "Kalem Toplamları — " + parts.join("   |   ");
+    sumEl.classList.remove("hidden");
+  } else {
+    sumEl.classList.add("hidden");
+  }
+}
+
+function startNewProductDraft(clearSelection = false) {
+  state.isNewDraft = true;
+  if (clearSelection) state.selectedProductId = null;
+
+  document.getElementById("inpPid").value = nextSuggestedId();
+  document.getElementById("inpName").value = "";
+  document.getElementById("inpSupplier").value = "";
+  document.getElementById("inpDemand").value = "";
+  document.getElementById("inpOrderCost").value = "";
+  document.querySelector('input[name="holdMode"][value="rate"]').checked = true;
+  document.getElementById("inpHoldVal").value = "20";
+  updateHoldingLabel();
+
+  state.editingExtraCosts = [];
+  state.selectedExtraCostIdx = -1;
+  resetExtraCostInputs();
+  refreshExtraCostsTable();
+
+  state.editingBrackets = [];
+  state.selectedBracketIdx = -1;
+  document.getElementById("inpBMin").value = "0";
+  document.getElementById("inpBPrice").value = "";
+  refreshBracketTable();
+
+  const banner = document.getElementById("lblFormMode");
+  banner.className = "banner banner-info";
+  banner.textContent = "Yeni Ürün Girişi — Kendi ürün parametrelerinizi ve fiyat kademelerinizi girip 'Ürünü Kaydet ve Çöz' butonuna tıklayın.";
+}
+
+function loadProductIntoForm(product) {
+  state.isNewDraft = false;
+  document.getElementById("inpPid").value = product.product_id;
+  document.getElementById("inpName").value = product.name;
+  document.getElementById("inpSupplier").value = product.supplier || "";
+  document.getElementById("inpDemand").value = fmtG(product.annual_demand);
+  document.getElementById("inpOrderCost").value = fmtG(product.ordering_cost);
+  document.querySelector(`input[name="holdMode"][value="${product.holding_mode}"]`).checked = true;
+  document.getElementById("inpHoldVal").value = fmtG(
+    product.holding_mode === "rate" ? product.holding_value * 100 : product.holding_value
+  );
+  updateHoldingLabel();
+
+  state.editingExtraCosts = (product.extra_costs || []).map(item => ({ ...item }));
+  state.selectedExtraCostIdx = -1;
+  resetExtraCostInputs();
+  refreshExtraCostsTable();
+
+  state.editingBrackets = sortedBrackets(product);
+  state.selectedBracketIdx = -1;
+  document.getElementById("inpBMin").value = "";
+  document.getElementById("inpBPrice").value = "";
+  refreshBracketTable();
+
+  const banner = document.getElementById("lblFormMode");
+  banner.className = "banner banner-edit";
+  banner.textContent = `Düzenlenen Ürün: [${product.product_id}] ${product.name} — Değişiklik sonrası 'Ürünü Kaydet ve Çöz' butonuna basın.`;
+}
+
+function refreshBracketTable() {
+  state.editingBrackets.sort((a, b) => a.min_qty - b.min_qty);
+  const tbody = document.getElementById("tbodyBrackets");
+  const m = state.editingBrackets.length;
+  if (!m) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94A3B8; padding:14px;">Henüz fiyat kademesi eklenmedi.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.editingBrackets.map((b, i) => {
+    const qNext = i + 1 < m ? state.editingBrackets[i + 1].min_qty : null;
+    const rng = fmtBracketRange(b.min_qty, qNext);
+    let note = "Baz fiyat (indirimsiz kademe)";
+    if (i > 0) {
+      const prevP = state.editingBrackets[i - 1].unit_price;
+      const disc = prevP > 0 ? ((prevP - b.unit_price) / prevP) * 100 : 0;
+      note = disc >= 0
+        ? `Bir önceki kademeye göre %${disc.toFixed(2)} indirim`
+        : "Uyarı: Fiyat önceki kademeden yüksek!";
+    }
+    const selCls = i === state.selectedBracketIdx ? "selected clickable" : "clickable";
+    return `<tr class="${selCls}" data-bidx="${i}">
+      <td class="ctr">Kademe ${i + 1}</td>
+      <td class="ctr">${escHtml(rng)}</td>
+      <td class="num">${escHtml(fmtG(b.min_qty))}</td>
+      <td class="num">${escHtml(fmtTL(b.unit_price))}</td>
+      <td>${escHtml(note)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function refreshProductList() {
+  const query = document.getElementById("inpSearch").value.trim().toLowerCase();
+  const ordered = sortProductsById(state.products);
+  const tbody = document.getElementById("tbodyProducts");
+  let shown = 0;
+  const html = [];
+
+  for (const p of ordered) {
+    if (query && !p.product_id.toLowerCase().includes(query) && !p.name.toLowerCase().includes(query)) continue;
+    const an = state.analyses[p.product_id];
+    let bestTc = "—";
+    if (an) {
+      const cands = [an.all_units, an.incremental].filter(r => r.feasible).map(r => r.total_annual_cost);
+      if (cands.length) bestTc = fmtNum(Math.min(...cands), 0);
+    }
+    const selCls = p.product_id === state.selectedProductId ? "selected clickable" : "clickable";
+    html.push(`<tr class="${selCls}" data-pid="${escHtml(p.product_id)}">
+      <td>${escHtml(p.product_id)}</td>
+      <td>${escHtml(p.name)}</td>
+      <td class="num">${escHtml(bestTc)}</td>
+    </tr>`);
+    shown++;
+  }
+
+  tbody.innerHTML = html.length
+    ? html.join("")
+    : `<tr><td colspan="3" style="text-align:center; color:#94A3B8; padding:16px;">Ürün yok</td></tr>`;
+  document.getElementById("lblProductCount").textContent = `Toplam ${state.products.length} ürün (Gösterilen: ${shown})`;
+}
+
+function refreshResultsTab() {
+  const prod = getSelectedProduct();
+  const an = prod ? state.analyses[prod.product_id] : null;
+  const recBanner = document.getElementById("lblRecommendation");
+  const warnBanner = document.getElementById("lblWarnings");
+  const tbodyComp = document.getElementById("tbodyComp");
+  const tbodyAu = document.getElementById("tbodyAuEval");
+  const tbodyInc = document.getElementById("tbodyIncEval");
+
+  if (!prod || !an) {
+    recBanner.className = "banner banner-muted";
+    recBanner.textContent = "Sonuçları görmek için sol listeden bir ürün seçin veya '1. Veri Girişi' sekmesinden yeni ürün ekleyin.";
+    warnBanner.classList.add("hidden");
+    ["kpiRecModel", "kpiBestQ", "kpiBestTC", "kpiSavings"].forEach(id => document.getElementById(id).textContent = "—");
+    ["kpiRecModelSub", "kpiBestQSub", "kpiBestTCSub", "kpiSavingsSub"].forEach(id => document.getElementById(id).textContent = "");
+    tbodyComp.innerHTML = "";
+    tbodyAu.innerHTML = "";
+    tbodyInc.innerHTML = "";
+    return;
+  }
+
+  if (an.recommended_model === "Çözüm Yok") {
+    recBanner.className = "banner banner-danger";
+    recBanner.textContent = `⚠ [${prod.product_id}] ${an.recommendation_text}`;
+  } else {
+    recBanner.className = "banner banner-success";
+    recBanner.textContent = `✓ [${prod.product_id}] ${prod.name} — ${an.recommendation_text}`;
+  }
+
+  if (an.warnings.length) {
+    warnBanner.textContent = "⚠ " + an.warnings.join(" | ");
+    warnBanner.classList.remove("hidden");
+  } else {
+    warnBanner.classList.add("hidden");
+  }
+
+  let bestRes = an.all_units;
+  if (an.incremental.feasible && (!an.all_units.feasible || an.incremental.total_annual_cost < an.all_units.total_annual_cost)) {
+    bestRes = an.incremental;
+  }
+
+  document.getElementById("kpiRecModel").textContent = an.recommended_model;
+  document.getElementById("kpiRecModelSub").textContent = `Fark (Kad. - T.P.): ${fmtTL(an.cost_difference)}`;
+
+  if (bestRes.feasible) {
+    document.getElementById("kpiBestQ").textContent = `${fmtQty(bestRes.optimal_qty)} birim`;
+    document.getElementById("kpiBestQSub").textContent = `Kademe ${bestRes.optimal_bracket_index + 1}`;
+    document.getElementById("kpiBestTC").textContent = fmtTL(bestRes.total_annual_cost);
+    document.getElementById("kpiBestTCSub").textContent = `Ort. Birim Fiyat: ${fmtTL(bestRes.avg_unit_cost)}`;
+    const sav = bestRes.model_key === "all_units" ? an.savings_all_units_vs_base : an.savings_incremental_vs_base;
+    const savPct = bestRes.model_key === "all_units" ? an.savings_all_units_pct : an.savings_incremental_pct;
+    document.getElementById("kpiSavings").textContent = fmtTL(sav);
+    document.getElementById("kpiSavingsSub").textContent = `Baz EOQ'ya göre %${savPct.toFixed(2)} tasarruf`;
+  } else {
+    ["kpiBestQ", "kpiBestTC", "kpiSavings"].forEach(id => document.getElementById(id).textContent = "Uygulanamaz");
+    ["kpiBestQSub", "kpiBestTCSub", "kpiSavingsSub"].forEach(id => document.getElementById(id).textContent = "");
+  }
+
+  const b = an.base_eoq, a = an.all_units, inc = an.incremental;
+  const agg = aggregateExtraCosts(prod);
+  const cell = (res, fn) => res.feasible ? fn(res) : "Uygulanamaz";
+  const subCell = (res, item) => res.feasible
+    ? fmtTL(computeNamedExtraCostAnnual(prod, res.optimal_qty, res.avg_bracket_price ?? res.optimal_unit_price, item))
+    : "Uygulanamaz";
+
+  const compRows = [
+    ["Optimum Sipariş Miktarı (Q*)", cell(b, r => `${fmtQty(r.optimal_qty)} br`), cell(a, r => `${fmtQty(r.optimal_qty)} br`), cell(inc, r => `${fmtQty(r.optimal_qty)} br`), "highlight"],
+    ["Seçilen Fiyat Kademesi", "Kademe 1 (Baz)", cell(a, r => `Kademe ${r.optimal_bracket_index + 1}`), cell(inc, r => `Kademe ${r.optimal_bracket_index + 1}`), ""],
+    ["Ortalama Birim Maliyet (c_ort)", cell(b, r => fmtTL(r.avg_unit_cost)), cell(a, r => fmtTL(r.avg_unit_cost)), cell(inc, r => fmtTL(r.avg_unit_cost)), ""],
+    ["Yıllık Satın Alma Maliyeti", cell(b, r => fmtTL(r.annual_purchase_cost)), cell(a, r => fmtTL(r.annual_purchase_cost)), cell(inc, r => fmtTL(r.annual_purchase_cost)), ""],
+  ];
+
+  const directItems = agg.items.filter(it => it.category === "direct" && it.value > 0);
+  if (agg.directTotal > 0) {
+    compRows.push(["Direkt Satın Alma Ek Maliyeti (D × c_ek)", cell(b, r => fmtTL(r.annual_direct_extra_cost)), cell(a, r => fmtTL(r.annual_direct_extra_cost)), cell(inc, r => fmtTL(r.annual_direct_extra_cost)), ""]);
+    directItems.forEach(it => {
+      compRows.push([`↳ ${it.name}`, subCell(b, it), subCell(a, it), subCell(inc, it), "subrow"]);
+    });
+  }
+
+  compRows.push(["Yıllık Sipariş Maliyeti", cell(b, r => fmtTL(r.annual_ordering_cost)), cell(a, r => fmtTL(r.annual_ordering_cost)), cell(inc, r => fmtTL(r.annual_ordering_cost)), ""]);
+  const orderItems = agg.items.filter(it => it.category === "order" && it.value > 0);
+  orderItems.forEach(it => {
+    compRows.push([`↳ ${it.name} (Parti Başına Ek)`, subCell(b, it), subCell(a, it), subCell(inc, it), "subrow"]);
+  });
+
+  compRows.push(["Temel Elde Tutma Maliyeti", cell(b, r => fmtTL(r.annual_holding_cost)), cell(a, r => fmtTL(r.annual_holding_cost)), cell(inc, r => fmtTL(r.annual_holding_cost)), ""]);
+
+  const iortItems = agg.items.filter(it => it.category === "iort" && it.value > 0);
+  if (agg.iortFixed > 0 || agg.iortRate > 0) {
+    compRows.push(["Ek Iort Maliyeti (Ortalama Stok Q/2)", cell(b, r => fmtTL(r.annual_iort_extra_cost)), cell(a, r => fmtTL(r.annual_iort_extra_cost)), cell(inc, r => fmtTL(r.annual_iort_extra_cost)), ""]);
+    iortItems.forEach(it => {
+      compRows.push([`↳ ${it.name}`, subCell(b, it), subCell(a, it), subCell(inc, it), "subrow"]);
+    });
+  }
+
+  const imaxItems = agg.items.filter(it => it.category === "imax" && it.value > 0);
+  if (agg.imaxFixed > 0 || agg.imaxRate > 0) {
+    compRows.push(["Ek Imax Maliyeti (Maksimum Stok Q)", cell(b, r => fmtTL(r.annual_imax_extra_cost)), cell(a, r => fmtTL(r.annual_imax_extra_cost)), cell(inc, r => fmtTL(r.annual_imax_extra_cost)), ""]);
+    imaxItems.forEach(it => {
+      compRows.push([`↳ ${it.name}`, subCell(b, it), subCell(a, it), subCell(inc, it), "subrow"]);
+    });
+  }
+
+  compRows.push(
+    ["TOPLAM YILLIK MALİYET (TC*)", cell(b, r => fmtTL(r.total_annual_cost)), cell(a, r => fmtTL(r.total_annual_cost)), cell(inc, r => fmtTL(r.total_annual_cost)), "highlight"],
+    ["Baz EOQ'ya Göre Yıllık Tasarruf", "—", `${fmtTL(an.savings_all_units_vs_base)} (%${an.savings_all_units_pct.toFixed(2)})`, `${fmtTL(an.savings_incremental_vs_base)} (%${an.savings_incremental_pct.toFixed(2)})`, ""],
+    ["Yıllık Sipariş / Çevrim Süresi", cell(b, r => `${r.orders_per_year.toFixed(1)} kez / ${r.cycle_time_days.toFixed(1)} gün`), cell(a, r => `${r.orders_per_year.toFixed(1)} kez / ${r.cycle_time_days.toFixed(1)} gün`), cell(inc, r => `${r.orders_per_year.toFixed(1)} kez / ${r.cycle_time_days.toFixed(1)} gün`), ""],
+    ["Tek Sipariş Tutarı", cell(b, r => fmtTL(r.lot_cost)), cell(a, r => fmtTL(r.lot_cost)), cell(inc, r => fmtTL(r.lot_cost)), ""]
+  );
+
+  tbodyComp.innerHTML = compRows.map(([m, vb, va, vi, rowCls]) => `
+    <tr class="${rowCls}">
+      <td>${escHtml(m)}</td>
+      <td class="num">${escHtml(vb)}</td>
+      <td class="num">${escHtml(va)}</td>
+      <td class="num">${escHtml(vi)}</td>
+    </tr>`).join("");
+
+  tbodyAu.innerHTML = a.evaluations.map(ev => {
+    const cls = ev.is_optimal ? "optimal" : (ev.feasible ? "" : "infeasible");
+    const status = ev.is_optimal ? `★ OPTİMUM — ${ev.status_note}` : ev.status_note;
+    return `<tr class="${cls}">
+      <td class="ctr">K${ev.index + 1}</td>
+      <td class="ctr">${escHtml(fmtBracketRange(ev.min_qty, ev.max_qty))}</td>
+      <td class="num">${escHtml(fmtTL(ev.unit_price))}</td>
+      <td class="num">${escHtml(fmtNum(ev.holding_cost_unit, 2))}</td>
+      <td class="num">${escHtml(fmtQty(ev.raw_eoq))}</td>
+      <td class="num">${escHtml(fmtQty(ev.candidate_qty))}</td>
+      <td>${escHtml(status)}</td>
+      <td class="num">${escHtml(fmtTL(ev.total_cost))}</td>
+    </tr>`;
+  }).join("");
+
+  tbodyInc.innerHTML = inc.evaluations.map(ev => {
+    const cls = ev.is_optimal ? "optimal" : (ev.feasible ? "" : "infeasible");
+    const status = ev.is_optimal ? `★ OPTİMUM — ${ev.status_note}` : ev.status_note;
+    return `<tr class="${cls}">
+      <td class="ctr">K${ev.index + 1}</td>
+      <td class="ctr">${escHtml(fmtBracketRange(ev.min_qty, ev.max_qty))}</td>
+      <td class="num">${escHtml(fmtNum(ev.unit_price, 2))}</td>
+      <td class="num">${escHtml(fmtNum(ev.cumulative_v, 2))}</td>
+      <td class="num">${escHtml(fmtNum(ev.offset_r, 2))}</td>
+      <td class="num">${escHtml(fmtQty(ev.raw_eoq))}</td>
+      <td class="num">${escHtml(fmtQty(ev.candidate_qty))}</td>
+      <td class="num">${escHtml(fmtTL(ev.avg_unit_cost))}</td>
+      <td>${escHtml(status)}</td>
+      <td class="num">${escHtml(fmtTL(ev.total_cost))}</td>
+    </tr>`;
+  }).join("");
+}
+
+function refreshChartsTab() {
+  const prod = getSelectedProduct();
+  const an = prod ? state.analyses[prod.product_id] : null;
+  curveChartState.product = prod;
+  curveChartState.analysis = an;
+  curveChartState.showAu = document.getElementById("chkShowAu").checked;
+  curveChartState.showInc = document.getElementById("chkShowInc").checked;
+  curveChartState.curveData = (prod && an && (an.all_units.feasible || an.incremental.feasible))
+    ? generateCostCurves(prod, an)
+    : null;
+  drawCostCurveChart();
+  drawBreakdownChart(an);
+}
+
+function refreshSensitivityTab() {
+  const tbody = document.getElementById("tbodySens");
+  const prod = getSelectedProduct();
+  if (!prod) {
+    tbody.innerHTML = "";
+    drawSensitivityChart("canvasSensTC", [], "Yıllık Toplam Maliyet (TC*) Duyarlılığı", ["au_tc", "inc_tc"]);
+    drawSensitivityChart("canvasSensQ", [], "Optimum Sipariş Miktarı (Q*) Duyarlılığı", ["au_qty", "inc_qty"]);
+    return;
+  }
+
+  const selParam = document.getElementById("selSensParam");
+  const pkey = selParam.value;
+  const pLabel = selParam.options[selParam.selectedIndex].text;
+  const rangeMap = {
+    "30": [-30, -20, -10, 0, 10, 20, 30],
+    "50": [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50],
+    "70": [-70, -50, -30, -15, 0, 15, 30, 50, 70],
+  };
+  const steps = rangeMap[document.getElementById("selSensRange").value] || rangeMap["50"];
+  const rows = sensitivityAnalysis(prod, pkey, steps);
+
+  drawSensitivityChart("canvasSensTC", rows, `Yıllık Toplam Maliyet (TC*) — ${pLabel}`, ["au_tc", "inc_tc"]);
+  drawSensitivityChart("canvasSensQ", rows, `Optimum Sipariş Miktarı (Q*) — ${pLabel}`, ["au_qty", "inc_qty"]);
+
+  tbody.innerHTML = rows.map(r => {
+    const valStr = pkey === "all_holding" ? `×${(1 + r.pct / 100).toFixed(2)}` : fmtNum(r.param_value, 2);
+    const cls = r.pct === 0 ? "highlight" : "";
+    return `<tr class="${cls}">
+      <td class="ctr">${r.pct >= 0 ? "+" : ""}${r.pct}%</td>
+      <td class="num">${escHtml(valStr)}</td>
+      <td class="num">${escHtml(fmtQty(r.au_qty))}</td>
+      <td class="ctr">${r.au_bracket ? `K${r.au_bracket}` : "—"}</td>
+      <td class="num">${escHtml(fmtTL(r.au_tc))}</td>
+      <td class="num">${escHtml(fmtQty(r.inc_qty))}</td>
+      <td class="ctr">${r.inc_bracket ? `K${r.inc_bracket}` : "—"}</td>
+      <td class="num">${escHtml(fmtTL(r.inc_tc))}</td>
+      <td class="num">${escHtml(fmtTL(r.diff))}</td>
+    </tr>`;
+  }).join("");
+}
+
+function refreshPortfolioTab() {
+  const ordered = sortProductsById(state.products);
+  let totAu = 0, totInc = 0, totSav = 0;
+  const rows = [];
+
+  for (const p of ordered) {
+    const an = state.analyses[p.product_id];
+    if (!an) continue;
+    if (an.all_units.feasible) totAu += an.all_units.total_annual_cost;
+    if (an.incremental.feasible) totInc += an.incremental.total_annual_cost;
+    const bestSav = Math.max(an.savings_all_units_vs_base, an.savings_incremental_vs_base);
+    totSav += Math.max(0, bestSav);
+
+    rows.push(`<tr class="clickable" data-port-pid="${escHtml(p.product_id)}">
+      <td>${escHtml(p.product_id)}</td>
+      <td>${escHtml(p.name)}</td>
+      <td class="num">${escHtml(fmtNum(p.annual_demand, 0))}</td>
+      <td class="num">${escHtml(fmtQty(an.all_units.feasible ? an.all_units.optimal_qty : null))}</td>
+      <td class="num">${escHtml(fmtTL(an.all_units.feasible ? an.all_units.total_annual_cost : null))}</td>
+      <td class="num">${escHtml(fmtQty(an.incremental.feasible ? an.incremental.optimal_qty : null))}</td>
+      <td class="num">${escHtml(fmtTL(an.incremental.feasible ? an.incremental.total_annual_cost : null))}</td>
+      <td class="ctr">${escHtml(an.recommended_model)}</td>
+      <td class="num">${escHtml(fmtTL(bestSav))}</td>
+    </tr>`);
+  }
+
+  document.getElementById("tbodyPortfolio").innerHTML = rows.length
+    ? rows.join("")
+    : `<tr><td colspan="9" style="text-align:center; color:#94A3B8; padding:18px;">Henüz ürün eklenmedi.</td></tr>`;
+
+  document.getElementById("portCount").textContent = `${ordered.length} Ürün`;
+  document.getElementById("portTotAu").textContent = fmtTL(totAu);
+  document.getElementById("portTotInc").textContent = fmtTL(totInc);
+  document.getElementById("portTotSav").textContent = fmtTL(totSav);
+}
+
+function refreshAllViews() {
+  refreshProductList();
+  const prod = getSelectedProduct();
+  if (prod && !state.isNewDraft) loadProductIntoForm(prod);
+  refreshResultsTab();
+  refreshChartsTab();
+  refreshSensitivityTab();
+  refreshPortfolioTab();
+}
+
+function buildProductFromForm() {
+  const pid = document.getElementById("inpPid").value.trim();
+  const name = document.getElementById("inpName").value.trim() || pid;
+  const supplier = document.getElementById("inpSupplier").value.trim();
+  const demand = parseFloatField(document.getElementById("inpDemand").value, "Yıllık Talep");
+  const orderCost = parseFloatField(document.getElementById("inpOrderCost").value, "Sipariş Maliyeti");
+  const holdMode = getHoldMode();
+  const holdRaw = parseFloatField(document.getElementById("inpHoldVal").value, "Temel Elde Tutma Değeri", true) ?? 0;
+  const holdVal = holdMode === "rate" ? holdRaw / 100 : holdRaw;
+
+  return normalizeProduct({
+    product_id: pid,
+    name,
+    supplier,
+    annual_demand: demand,
+    ordering_cost: orderCost,
+    holding_mode: holdMode,
+    holding_value: holdVal,
+    lead_time_days: 0,
+    working_days: 365,
+    safety_stock: 0,
+    max_storage_qty: null,
+    max_budget: null,
+    extra_costs: state.editingExtraCosts.map(item => ({ ...item })),
+    brackets: state.editingBrackets.map(b => ({ min_qty: b.min_qty, unit_price: b.unit_price })),
+  });
+}
+
+function onSaveAndSolve() {
+  let prod;
+  try {
+    prod = buildProductFromForm();
+  } catch (err) {
+    alert(err.message);
+    return;
+  }
+  const errors = validateProduct(prod);
+  if (errors.length) {
+    alert("Lütfen şu hataları düzeltin:\n• " + errors.join("\n• "));
+    return;
+  }
+
+  const existingIdx = state.products.findIndex(p => p.product_id === prod.product_id);
+  if (!state.isNewDraft && state.selectedProductId && state.selectedProductId !== prod.product_id) {
+    if (existingIdx !== -1) {
+      alert(`'${prod.product_id}' ID'li başka bir ürün zaten mevcut.`);
+      return;
+    }
+    state.products = state.products.filter(p => p.product_id !== state.selectedProductId);
+    state.products.push(prod);
+  } else if (existingIdx !== -1) {
+    state.products[existingIdx] = prod;
+  } else {
+    state.products.push(prod);
+  }
+
+  state.selectedProductId = prod.product_id;
+  state.isNewDraft = false;
+  recomputeAll();
+  refreshAllViews();
+  switchTab("tab-results");
+  setStatus(`[${prod.product_id}] ${prod.name} kaydedildi ve Tüm Parti / Kademeli modeller çözüldü.`);
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* =========================================================================
+ * 6. OLAY DİNLEYİCİLERİ VE BAŞLATMA
+ * ========================================================================= */
+function bindEvents() {
+  // Sekmeler
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // Alt sekmeler (Tab 2)
+  document.querySelectorAll(".subtab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".subtab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".subtab-pane").forEach(p => p.classList.toggle("active", p.id === btn.dataset.subtab));
+    });
+  });
+
+  // Elde tutma modu
+  document.querySelectorAll('input[name="holdMode"]').forEach(r => r.addEventListener("change", updateHoldingLabel));
+
+  // Arama
+  document.getElementById("inpSearch").addEventListener("input", refreshProductList);
+
+  // Sol liste seçimi
+  document.getElementById("tbodyProducts").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-pid]");
+    if (!tr) return;
+    const pid = tr.dataset.pid;
+    if (pid !== state.selectedProductId || state.isNewDraft) {
+      state.selectedProductId = pid;
+      state.isNewDraft = false;
+      const prod = getSelectedProduct();
+      if (prod) {
+        loadProductIntoForm(prod);
+        refreshProductList();
+        refreshResultsTab();
+        refreshChartsTab();
+        refreshSensitivityTab();
+      }
+    }
+  });
+
+  // Portföy satırı çift tıklama
+  document.getElementById("tbodyPortfolio").addEventListener("dblclick", e => {
+    const tr = e.target.closest("tr[data-port-pid]");
+    if (!tr) return;
+    state.selectedProductId = tr.dataset.portPid;
+    state.isNewDraft = false;
+    refreshAllViews();
+    switchTab("tab-results");
+  });
+
+  // Ek maliyet kalemi kategorisi değişimi & CRUD
+  document.getElementById("selEcCategory").addEventListener("change", updateExtraCostCategoryUI);
+
+  document.getElementById("tbodyExtraCosts").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-ecidx]");
+    if (!tr) return;
+    const idx = Number(tr.dataset.ecidx);
+    if (idx >= 0 && idx < state.editingExtraCosts.length) {
+      state.selectedExtraCostIdx = idx;
+      const item = state.editingExtraCosts[idx];
+      document.getElementById("inpEcName").value = item.name;
+      document.getElementById("selEcCategory").value = item.category;
+      updateExtraCostCategoryUI();
+      document.getElementById("selEcMode").value = item.mode;
+      document.getElementById("inpEcVal").value = fmtG(item.mode === "rate" ? item.value * 100 : item.value);
+      document.getElementById("chkEcDirectHold").checked = Boolean(item.include_in_holding);
+      refreshExtraCostsTable();
+    }
+  });
+
+  function readExtraCostFromInputs() {
+    const cat = document.getElementById("selEcCategory").value;
+    const name = document.getElementById("inpEcName").value.trim() || EXTRA_CATEGORY_LABELS[cat];
+    const mode = (cat === "iort" || cat === "imax") ? document.getElementById("selEcMode").value : "fixed";
+    const rawVal = parseFloatField(document.getElementById("inpEcVal").value, "Tutar");
+    if (!(rawVal > 0)) throw new Error("Ek maliyet tutarı sıfırdan büyük olmalıdır.");
+    const val = mode === "rate" ? rawVal / 100 : rawVal;
+    const includeInHold = cat === "direct" ? document.getElementById("chkEcDirectHold").checked : false;
+    return normalizeExtraCostItem({ name, category: cat, mode, value: val, include_in_holding: includeInHold });
+  }
+
+  document.getElementById("btnAddExtraCost").addEventListener("click", () => {
+    try {
+      const item = readExtraCostFromInputs();
+      state.editingExtraCosts.push(item);
+      state.selectedExtraCostIdx = -1;
+      document.getElementById("inpEcName").value = "";
+      document.getElementById("inpEcVal").value = "";
+      document.getElementById("chkEcDirectHold").checked = false;
+      refreshExtraCostsTable();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById("btnUpdateExtraCost").addEventListener("click", () => {
+    const idx = state.selectedExtraCostIdx;
+    if (idx < 0 || idx >= state.editingExtraCosts.length) {
+      alert("Güncellemek için tablodan bir ek maliyet seçiniz.");
+      return;
+    }
+    try {
+      state.editingExtraCosts[idx] = readExtraCostFromInputs();
+      refreshExtraCostsTable();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById("btnDelExtraCost").addEventListener("click", () => {
+    const idx = state.selectedExtraCostIdx;
+    if (idx < 0 || idx >= state.editingExtraCosts.length) return;
+    state.editingExtraCosts.splice(idx, 1);
+    state.selectedExtraCostIdx = -1;
+    resetExtraCostInputs();
+    refreshExtraCostsTable();
+  });
+
+  // Kademe seçimi
+  document.getElementById("tbodyBrackets").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-bidx]");
+    if (!tr) return;
+    const idx = Number(tr.dataset.bidx);
+    if (idx >= 0 && idx < state.editingBrackets.length) {
+      state.selectedBracketIdx = idx;
+      const b = state.editingBrackets[idx];
+      document.getElementById("inpBMin").value = fmtG(b.min_qty);
+      document.getElementById("inpBPrice").value = fmtG(b.unit_price);
+      refreshBracketTable();
+    }
+  });
+
+  // Kademe CRUD
+  document.getElementById("btnAddBracket").addEventListener("click", () => {
+    try {
+      const qMin = parseFloatField(document.getElementById("inpBMin").value, "Alt Sınır");
+      const price = parseFloatField(document.getElementById("inpBPrice").value, "Birim Fiyat");
+      if (qMin < 0) throw new Error("Alt sınır negatif olamaz.");
+      if (!(price > 0)) throw new Error("Birim fiyat sıfırdan büyük olmalıdır.");
+      if (state.editingBrackets.some(b => Math.abs(b.min_qty - qMin) < 1e-9)) {
+        throw new Error(`Alt sınırı ${fmtG(qMin)} olan bir kademe zaten mevcut. Güncellemek için satırı seçin.`);
+      }
+      state.editingBrackets.push({ min_qty: qMin, unit_price: price });
+      state.selectedBracketIdx = -1;
+      document.getElementById("inpBMin").value = "";
+      document.getElementById("inpBPrice").value = "";
+      refreshBracketTable();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById("btnUpdateBracket").addEventListener("click", () => {
+    const idx = state.selectedBracketIdx;
+    if (idx < 0 || idx >= state.editingBrackets.length) {
+      alert("Güncellemek için tablodan bir kademe seçiniz.");
+      return;
+    }
+    try {
+      const qMin = parseFloatField(document.getElementById("inpBMin").value, "Alt Sınır");
+      const price = parseFloatField(document.getElementById("inpBPrice").value, "Birim Fiyat");
+      if (qMin < 0 || !(price > 0)) throw new Error("Alt sınır >= 0 ve birim fiyat > 0 olmalıdır.");
+      if (state.editingBrackets.some((b, j) => j !== idx && Math.abs(b.min_qty - qMin) < 1e-9)) {
+        throw new Error(`Alt sınırı ${fmtG(qMin)} olan başka bir kademe zaten var.`);
+      }
+      state.editingBrackets[idx] = { min_qty: qMin, unit_price: price };
+      refreshBracketTable();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById("btnDelBracket").addEventListener("click", () => {
+    const idx = state.selectedBracketIdx;
+    if (idx < 0 || idx >= state.editingBrackets.length) return;
+    state.editingBrackets.splice(idx, 1);
+    state.selectedBracketIdx = -1;
+    refreshBracketTable();
+  });
+
+  // Ürün aksiyonları
+  document.getElementById("btnSaveAndSolve").addEventListener("click", onSaveAndSolve);
+
+  document.getElementById("btnNewProduct").addEventListener("click", () => {
+    startNewProductDraft(true);
+    refreshProductList();
+    switchTab("tab-input");
+    setStatus("Yeni ürün taslağı açıldı.");
+  });
+
+  document.getElementById("btnDupProduct").addEventListener("click", () => {
+    const prod = getSelectedProduct();
+    if (!prod) { alert("Kopyalamak için sol listeden bir ürün seçin."); return; }
+    const cloned = JSON.parse(JSON.stringify(prod));
+    cloned.product_id = nextSuggestedId();
+    cloned.name = `${prod.name} (Kopya)`;
+    state.products.push(cloned);
+    state.selectedProductId = cloned.product_id;
+    state.isNewDraft = false;
+    recomputeAll();
+    refreshAllViews();
+    switchTab("tab-input");
+    setStatus(`Ürün [${cloned.product_id}] olarak kopyalandı.`);
+  });
+
+  document.getElementById("btnDelProduct").addEventListener("click", () => {
+    const prod = getSelectedProduct();
+    if (!prod) return;
+    if (!confirm(`[${prod.product_id}] ${prod.name} ürünü silinsin mi?`)) return;
+    state.products = state.products.filter(p => p.product_id !== prod.product_id);
+    state.selectedProductId = state.products.length ? state.products[0].product_id : null;
+    recomputeAll();
+    if (!state.products.length) startNewProductDraft(true);
+    refreshAllViews();
+    setStatus(`[${prod.product_id}] silindi.`);
+  });
+
+  // Üst araç çubuğu
+  document.getElementById("btnLoadSamples").addEventListener("click", () => {
+    if (state.products.length && !confirm("Mevcut listenin üzerine örnek üretim verileri yüklensin mi?")) return;
+    state.products = sortProductsById(getSampleProducts());
+    state.selectedProductId = state.products[0].product_id;
+    state.isNewDraft = false;
+    recomputeAll();
+    refreshAllViews();
+    switchTab("tab-results");
+    setStatus(`${state.products.length} örnek ürün yüklendi ve ID sırasına göre çözüldü.`);
+  });
+
+  document.getElementById("btnClearAll").addEventListener("click", () => {
+    if (state.products.length && !confirm("Listedeki tüm ürünler temizlensin mi?")) return;
+    state.products = [];
+    state.analyses = {};
+    state.selectedProductId = null;
+    startNewProductDraft(true);
+    refreshAllViews();
+    setStatus("Çalışma alanı temizlendi.");
+  });
+
+  document.getElementById("btnSaveJson").addEventListener("click", () => {
+    if (!state.products.length) { alert("Kaydedilecek ürün bulunmuyor."); return; }
+    const payload = { version: "1.0", products: sortProductsById(state.products) };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    triggerDownload(blob, "parti_indirim_verileri.json");
+    setStatus("Veriler JSON olarak indirildi.");
+  });
+
+  const fileInput = document.getElementById("fileJsonInput");
+  document.getElementById("btnOpenJson").addEventListener("click", () => {
+    fileInput.value = "";
+    fileInput.click();
+  });
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const items = Array.isArray(parsed) ? parsed : (parsed.products || []);
+        const loaded = items.map(normalizeProduct);
+        state.products = sortProductsById(loaded);
+        state.selectedProductId = state.products.length ? state.products[0].product_id : null;
+        state.isNewDraft = !state.products.length;
+        recomputeAll();
+        refreshAllViews();
+        setStatus(`${state.products.length} ürün yüklendi: ${file.name}`);
+      } catch (err) {
+        alert("JSON dosyası okunamadı: " + err.message);
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  });
+
+  document.getElementById("btnExportExcel").addEventListener("click", () => {
+    if (!state.products.length) {
+      alert("Excel raporu oluşturmak için önce en az bir ürün ekleyin.");
+      return;
+    }
+    recomputeAll();
+    const orderedAnalyses = sortProductsById(state.products).map(p => state.analyses[p.product_id]);
+    const blob = buildXlsxBlob(orderedAnalyses);
+    triggerDownload(blob, "parti_indirim_kds_raporu.xlsx");
+    setStatus("Excel raporu (.xlsx) oluşturuldu ve indirildi.");
+  });
+
+  // Grafik kontrolleri & hover
+  document.getElementById("chkShowAu").addEventListener("change", refreshChartsTab);
+  document.getElementById("chkShowInc").addEventListener("change", refreshChartsTab);
+  const curveCanvas = document.getElementById("canvasCostCurve");
+  curveCanvas.addEventListener("mousemove", e => {
+    const rect = curveCanvas.getBoundingClientRect();
+    curveChartState.hoverX = e.clientX - rect.left;
+    drawCostCurveChart();
+  });
+  curveCanvas.addEventListener("mouseleave", () => {
+    curveChartState.hoverX = null;
+    drawCostCurveChart();
+  });
+
+  // Duyarlılık kontrolleri
+  document.getElementById("selSensParam").addEventListener("change", refreshSensitivityTab);
+  document.getElementById("selSensRange").addEventListener("change", refreshSensitivityTab);
+
+  // Ctrl+S kısayolu
+  window.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      onSaveAndSolve();
+    }
+  });
+
+  // Pencere boyutu değişince grafikleri yeniden çiz
+  window.addEventListener("resize", () => {
+    if (document.getElementById("tab-charts").classList.contains("active")) refreshChartsTab();
+    if (document.getElementById("tab-sensitivity").classList.contains("active")) refreshSensitivityTab();
+  });
+}
+
+// Başlat
+bindEvents();
+startNewProductDraft(true);
+refreshAllViews();
+</script>
+</body>
+</html>
